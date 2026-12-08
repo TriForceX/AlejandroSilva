@@ -1,0 +1,4 @@
+window.CANCIONERO_CONFIG = {
+  driveApiKey: 'PEGA_AQUI_TU_API_KEY',
+  folderId: 'PEGA_AQUI_EL_ID_DE_LA_CARPETA'
+};
