@@ -8,6 +8,7 @@
   const letters = ['#', ...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'];
   const letterFilter = $('letterFilter');
   let indexScrollLeft = 0;
+  let lastWheelPageAt = -Infinity;
   const state = {
     songs: [],
     letter: '',
@@ -184,15 +185,17 @@
   function scrollSongsWithWheel(event) {
     if (!horizontalSongList.matches || !event.cancelable || event.ctrlKey || event.shiftKey) return;
 
-    const { deltaMode, deltaX, deltaY } = event;
+    const { deltaX, deltaY, timeStamp } = event;
     if (Math.abs(deltaX) >= Math.abs(deltaY)) return;
     const maxScroll = songList.scrollWidth - songList.clientWidth;
     const remaining = deltaY > 0 ? maxScroll - songList.scrollLeft : songList.scrollLeft;
     if (remaining <= 1) return;
 
-    const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? songList.clientWidth : 1;
     event.preventDefault();
-    songList.scrollLeft += deltaY * unit;
+    if (timeStamp - lastWheelPageAt < 125) return;
+
+    lastWheelPageAt = timeStamp;
+    scrollSongPage(Math.sign(deltaY));
   }
   function renderIndex(scrollLeft = 0) {
     showView('indexView');
