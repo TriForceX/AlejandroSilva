@@ -2,6 +2,12 @@
   'use strict';
   const cfg = window.CANCIONERO_CONFIG || {};
   const $ = id => document.getElementById(id);
+  const songList = $('songList');
+  const horizontalSongList = matchMedia('(min-width: 721px)');
+  const songsPerColumn = 6;
+  const letters = ['#', ...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'];
+  const letterFilter = $('letterFilter');
+  let indexScrollLeft = 0;
   const state = { songs: [], letter: '', language: '', zoom: 1, currentSong: null, docs: [], videos: [], videoVisible: true, sort: 'asc', query: '' };
   const views = ['loadingView', 'indexView', 'songView', 'errorView'];
   const api = 'https://www.googleapis.com/drive/v3/files';
@@ -56,17 +62,52 @@
         showError('Falta configurar el acceso público', 'Completa driveApiKey y folderId en config.js. Si falta el archivo, créalo a partir de config.example.js.'); return;
       }
       state.songs = await listSongs(cfg.folderId);
+      const total = state.songs.length;
+      $('songCountValue').textContent = total;
+      $('songCountLabel').textContent = total === 1 ? 'canción' : 'canciones';
+      $('songCount').classList.remove('hidden');
       if (new URLSearchParams(location.search).has('song')) await openSong(new URLSearchParams(location.search).get('song'));
       else renderIndex();
     } catch (e) { showError('No se pudo leer el cancionero público', `${e.message} Comprueba que la carpeta y su contenido sean públicos, y que la API key tenga habilitada Google Drive API.`); }
   }
   function renderAlphabet() {
-    const letters = ['#', ...'ABCDEFGHIJKLMN', 'Ñ', ...'OPQRSTUVWXYZ'];
+    letterFilter.value = state.letter;
     $('alphabet').innerHTML = letters.map(l => `<button class="letter${state.letter===l?' active':''}" data-letter="${l}" aria-pressed="${state.letter===l}">${l}</button>`).join('');
     $('alphabet').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.letter = state.letter === b.dataset.letter ? '' : b.dataset.letter; renderIndex(); }));
   }
-  function renderIndex() {
-    showView('indexView'); $('songCount').textContent = state.songs.length;
+  function updateSongNavigation() {
+    const maxScroll = songList.scrollWidth - songList.clientWidth;
+    $('songNavigation').classList.toggle('hidden', !horizontalSongList.matches || maxScroll <= 1);
+    $('previousSongs').disabled = songList.scrollLeft <= 1;
+    $('nextSongs').disabled = songList.scrollLeft >= maxScroll - 1;
+  }
+  function scrollSongPage(direction) {
+    const column = songList.firstElementChild;
+    if (!column) return;
+
+    const layout = getComputedStyle(songList);
+    const columnsPerPage = Number(layout.getPropertyValue('--visible-columns'));
+    const columnWidth = column.getBoundingClientRect().width + parseFloat(layout.columnGap);
+    const pageWidth = columnsPerPage * columnWidth;
+    const current = songList.scrollLeft;
+    const target = direction > 0 ? Math.floor((current + 1) / pageWidth) + 1 : Math.ceil((current - 1) / pageWidth) - 1;
+    songList.scrollTo({ left: target * pageWidth });
+  }
+  function scrollSongsWithWheel(event) {
+    if (!horizontalSongList.matches || !event.cancelable || event.ctrlKey || event.shiftKey) return;
+
+    const { deltaMode, deltaX, deltaY } = event;
+    if (Math.abs(deltaX) >= Math.abs(deltaY)) return;
+    const maxScroll = songList.scrollWidth - songList.clientWidth;
+    const remaining = deltaY > 0 ? maxScroll - songList.scrollLeft : songList.scrollLeft;
+    if (remaining <= 1) return;
+
+    const unit = deltaMode === 1 ? 16 : deltaMode === 2 ? songList.clientWidth : 1;
+    event.preventDefault();
+    songList.scrollLeft += deltaY * unit;
+  }
+  function renderIndex(scrollLeft = 0) {
+    showView('indexView');
     const q = state.query.trim().toLocaleLowerCase('es');
     let rows = state.songs.filter(s => {
       if (state.language && s.language !== state.language) return false;
@@ -76,17 +117,19 @@
       return (!q || s.name.toLocaleLowerCase('es').includes(q)) && matchesLetter;
     });
     if (state.sort === 'desc') rows.reverse();
-    $('resultCount').textContent = `${rows.length} ${rows.length === 1 ? 'canción' : 'canciones'}`;
-    $('clearFilters').classList.toggle('hidden', !q && !state.letter && !state.language);
+    $('clearFilters').classList.toggle('hidden', state.query === '');
     $('emptyState').classList.toggle('hidden', rows.length !== 0);
-    $('songList').innerHTML = rows.map((s,i) => `<button class="song-row" data-id="${esc(s.id)}"><span class="row-number">${String(i+1).padStart(2,'0')}</span><span class="row-letter">${esc(s.name.slice(0,1).toLocaleUpperCase('es'))}</span><span class="row-name">${esc(s.name)}</span><span class="row-arrow">↗</span></button>`).join('');
-    $('songList').querySelectorAll('.song-row').forEach(b => b.addEventListener('click', () => {
-      const url = new URL(location.href);
-      url.searchParams.set('song', b.dataset.id);
-      history.pushState({ view: 'song', songId: b.dataset.id, fromIndex: true }, '', `${url.pathname}${url.search}${url.hash}`);
-      openSong(b.dataset.id);
-    }));
+    const buttons = rows.map((song, i) => `<button class="song-row" data-id="${esc(song.id)}"><span class="row-number" aria-hidden="true">${String(i+1).padStart(2,'0')}</span><span class="row-letter" aria-hidden="true">${esc(song.name.slice(0,1).toLocaleUpperCase('es'))}</span><span class="row-name">${esc(song.name)}</span><span class="row-arrow" aria-hidden="true">↗</span></button>`);
+    const columns = [];
+    for (let offset = 0; offset < buttons.length; offset += songsPerColumn) {
+      columns.push(`<div class="song-column">${buttons.slice(offset, offset + songsPerColumn).join('')}</div>`);
+    }
+    songList.innerHTML = columns.join('');
+    songList.classList.toggle('hidden', rows.length === 0);
     renderAlphabet();
+    songList.scrollLeft = scrollLeft;
+    indexScrollLeft = songList.scrollLeft;
+    updateSongNavigation();
   }
   function setChooser(el, files, onChange) {
     el.innerHTML = files.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');
@@ -208,10 +251,50 @@
   $('editFile').addEventListener('click', () => { $('editModal').classList.remove('hidden'); $('confirmEditReload').focus(); });
   $('confirmEditReload').addEventListener('click', () => location.reload());
   $('refresh').addEventListener('click', loadSongs);
+  if (cfg.folderId && !cfg.folderId.startsWith('PEGA_AQUI')) {
+    $('rootFolderLink').href = driveUrl(cfg.folderId);
+    $('rootFolderLink').classList.remove('hidden');
+  }
+  $('previousSongs').addEventListener('click', () => scrollSongPage(-1));
+  $('nextSongs').addEventListener('click', () => scrollSongPage(1));
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if ($('indexView').classList.contains('hidden') || $('songNavigation').classList.contains('hidden')) return;
+
+    const focused = document.activeElement;
+    if (focused?.matches('input, select, textarea') || focused?.isContentEditable) return;
+
+    const button = $(event.key === 'ArrowLeft' ? 'previousSongs' : 'nextSongs');
+    if (button.disabled) return;
+
+    event.preventDefault();
+    button.click();
+  });
+  songList.addEventListener('wheel', scrollSongsWithWheel, { passive: false });
+  songList.addEventListener('scroll', () => {
+    if (songList.clientWidth === 0) return;
+    indexScrollLeft = songList.scrollLeft;
+    updateSongNavigation();
+  });
+  window.addEventListener('resize', updateSongNavigation);
+  songList.addEventListener('click', event => {
+    const button = event.target.closest('.song-row');
+    if (!button) return;
+
+    indexScrollLeft = songList.scrollLeft;
+    const songId = button.dataset.id;
+    const url = new URL(location.href);
+    url.searchParams.set('song', songId);
+    history.pushState({ view: 'song', songId, fromIndex: true }, '', `${url.pathname}${url.search}${url.hash}`);
+    openSong(songId);
+  });
   $('sortOrder').addEventListener('change', e => { state.sort = e.target.value; renderIndex(); });
   $('searchInput').addEventListener('input', e => { state.query = e.target.value; renderIndex(); });
   $('songLanguage').value = state.language;
   $('songLanguage').addEventListener('change', e => { state.language = e.target.value; renderIndex(); });
+  letterFilter.insertAdjacentHTML('beforeend', letters.map(letter => `<option value="${letter}">${letter}</option>`).join(''));
+  letterFilter.addEventListener('change', e => { state.letter = e.target.value; renderIndex(); });
   $('clearFilters').addEventListener('click', () => {
     state.query = '';
     state.letter = '';
@@ -219,6 +302,7 @@
     $('searchInput').value = '';
     $('songLanguage').value = '';
     renderIndex();
+    $('searchInput').focus({ preventScroll: true });
   });
   $('zoomIn').addEventListener('click', () => setZoom(state.zoom + .1)); $('zoomOut').addEventListener('click', () => setZoom(state.zoom - .1));
   $('closeVideo').addEventListener('click', () => setVideoVisibility(false)); $('showVideo').addEventListener('click', () => setVideoVisibility($('videoCard').classList.contains('hidden')));
@@ -235,9 +319,17 @@
   window.addEventListener('popstate', () => {
     const songId = new URLSearchParams(location.search).get('song');
     if (songId) openSong(songId);
-    else renderIndex();
+    else renderIndex(indexScrollLeft);
   });
-  document.addEventListener('keydown', e => { if (e.key==='/' && !['INPUT','SELECT','TEXTAREA'].includes(document.activeElement.tagName) && !new URLSearchParams(location.search).has('song')) { e.preventDefault(); $('searchInput').focus(); } if (e.key==='Escape' && fullscreenFallback) { e.preventDefault(); exitFullscreen(); } else if (e.key==='Escape' && document.activeElement===$('searchInput')) { $('searchInput').blur(); } });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (fullscreenFallback) {
+      e.preventDefault();
+      exitFullscreen();
+    } else if (document.activeElement === $('searchInput')) {
+      $('searchInput').blur();
+    }
+  });
   if (cfg.driveApiKey && !cfg.driveApiKey.startsWith('PEGA_AQUI') && cfg.folderId && !cfg.folderId.startsWith('PEGA_AQUI')) loadSongs();
   else { $('setupNotice').innerHTML='Para mostrar el cancionero sin iniciar sesión, completa <code>driveApiKey</code> y <code>folderId</code> en <code>config.js</code>. Si falta el archivo, créalo a partir de <code>config.example.js</code>.'; $('setupNotice').classList.remove('hidden'); showView('indexView'); $('loadingView').classList.add('hidden'); }
 })();

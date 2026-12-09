@@ -19,16 +19,52 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="./" aria-label="Cancionero, inicio"><span class="brand-mark">♫</span><span>CANCIONERO<small>Biblioteca musical</small></span></a><div class="top-actions"><span class="public-badge"><span class="live-dot"></span> Acceso público</span></div></header>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Cancionero, inicio"><span class="brand-mark">♫</span><span>CANCIONERO<small>Biblioteca musical</small></span></a>
+    <output id="songCount" class="song-count hidden" aria-label="Total de canciones">
+      <span class="live-dot" aria-hidden="true"></span>
+      <span><span id="songCountValue" class="song-count-value"></span> <span id="songCountLabel" class="song-count-label"></span></span>
+    </output>
+  </header>
   <main><section id="setupNotice" class="notice hidden"></section><section id="loadingView" class="loading-view"><span class="loader"></span><span id="loadingText">Preparando tu cancionero…</span></section>
-    <section id="indexView" class="index-view hidden"><div class="hero"><div class="eyebrow"><span class="live-dot"></span> TU COLECCIÓN, EN UN SOLO LUGAR</div><h1>Que empiece<br><em>la música.</em></h1><p class="hero-copy">Tus canciones listas para encontrar, leer y tocar.</p><div class="hero-count"><strong id="songCount">—</strong><span>canciones en tu biblioteca</span></div><div class="hero-art" aria-hidden="true"><span class="record record-back"></span><span class="record record-front"><i></i></span><span class="art-note">♪</span></div></div>
-      <div class="library"><div class="library-heading"><div><div class="eyebrow eyebrow-muted">TU REPERTORIO</div><h2>Índice de canciones</h2></div><button id="refresh" class="button button-quiet">↻ <span>Actualizar</span></button></div>
-        <div class="toolbar">
-          <label class="search"><span aria-hidden="true">⌕</span><input id="searchInput" type="search" placeholder="Buscar una canción…" autocomplete="off"><kbd>/</kbd></label>
-          <label class="sort-wrap language-filter"><span>Idioma</span><select id="songLanguage"><option value="">Todas</option><option value="es">Español</option><option value="en">Inglés</option></select></label>
-          <label class="sort-wrap"><span>Orden</span><select id="sortOrder"><option value="asc">A → Z</option><option value="desc">Z → A</option></select></label>
+    <section id="indexView" class="index-view hidden">
+      <header class="hero">
+        <div class="hero-intro">
+          <div class="eyebrow"><span class="live-dot"></span> TU COLECCIÓN, EN UN SOLO LUGAR</div>
+          <h1>Que empiece<br><em>la música.</em></h1>
+          <p class="hero-copy">Tus canciones listas para encontrar, leer y tocar.</p>
+          <div class="hero-art" aria-hidden="true"><div class="hero-record"><span class="record record-back"></span><span class="record record-front"><i></i></span><span class="art-note">♪</span></div></div>
         </div>
-        <div id="alphabet" class="alphabet" aria-label="Filtrar por letra"></div><div class="results-line"><span id="resultCount"></span><button id="clearFilters" class="text-button hidden">Limpiar filtros</button></div><div id="songList" class="song-list"></div><div id="emptyState" class="empty-state hidden"><span>♫</span><strong>No encontramos canciones</strong><p>Prueba con otros filtros.</p></div></div></section>
+        <div class="library-controls">
+          <div class="library-heading">
+            <div><div class="eyebrow eyebrow-muted">TU REPERTORIO</div><h2>Índice de canciones</h2></div>
+            <div class="library-actions">
+              <button id="refresh" class="button button-quiet">↻ <span>Actualizar</span></button>
+              <a id="rootFolderLink" class="button button-quiet hidden" target="_blank" rel="noopener">Abrir en Google Drive</a>
+            </div>
+          </div>
+          <div class="toolbar">
+            <div class="search">
+              <span aria-hidden="true">⌕</span>
+              <input id="searchInput" type="search" aria-label="Buscar canciones" placeholder="Buscar una canción…" autocomplete="off">
+              <button id="clearFilters" class="clear-search hidden" type="button" aria-label="Limpiar filtros" title="Limpiar filtros"><span class="trash-icon" aria-hidden="true"></span></button>
+            </div>
+            <label class="sort-wrap language-filter"><span>Idioma</span><select id="songLanguage"><option value="">Todas</option><option value="es">Español</option><option value="en">Inglés</option></select></label>
+            <label class="sort-wrap"><span>Orden</span><select id="sortOrder"><option value="asc">A → Z</option><option value="desc">Z → A</option></select></label>
+            <label class="sort-wrap letter-filter"><span>Letra:</span><select id="letterFilter"><option value="">Todas</option></select></label>
+          </div>
+          <div id="alphabet" class="alphabet" aria-label="Filtrar por letra"></div>
+        </div>
+      </header>
+      <div class="library">
+        <div id="songList" class="song-list hidden" role="region" aria-label="Lista de canciones" tabindex="0"></div>
+        <nav id="songNavigation" class="song-navigation hidden" aria-label="Columnas de canciones">
+          <button id="previousSongs" class="icon-button" aria-label="Página anterior" aria-keyshortcuts="ArrowLeft" aria-controls="songList"><span class="nav-arrow" aria-hidden="true">←</span> Anterior</button>
+          <button id="nextSongs" class="icon-button" aria-label="Página siguiente" aria-keyshortcuts="ArrowRight" aria-controls="songList">Siguiente <span class="nav-arrow" aria-hidden="true">→</span></button>
+        </nav>
+        <div id="emptyState" class="empty-state hidden"><span>♫</span><strong>No encontramos canciones</strong><p>Prueba con otros filtros.</p></div>
+      </div>
+    </section>
     <section id="songView" class="song-view hidden"><nav class="song-nav"><button id="backToIndex" class="back-link">← <span>Volver al índice</span></button><span id="songPosition" class="song-position"></span></nav><div class="song-header"><div class="eyebrow eyebrow-muted">CANCIÓN</div><h1 id="songTitle"></h1><div id="fileMeta" class="file-meta"></div></div>
       <div class="song-layout"><article class="document-card"><div class="document-toolbar"><div class="document-heading"><span class="document-icon">▤</span><span id="documentLabel">Documento</span><select id="fileChooser" class="file-chooser hidden" aria-label="Elegir documento"></select></div><div class="document-actions"><button id="zoomOut" class="icon-button" title="Alejar" aria-label="Alejar">−</button><span id="zoomLabel" class="zoom-label">100%</span><button id="zoomIn" class="icon-button" title="Acercar" aria-label="Acercar">+</button><a id="editFile" class="button button-accent" target="_blank" rel="noopener">↗ <span>Editar</span></a><button id="enterFullscreen" class="button button-fullscreen">⛶ <span>Pantalla completa</span></button></div></div><div id="documentArea" class="document-area"><div id="documentEmpty" class="document-empty hidden"><span>♫</span><strong>Esta carpeta no tiene un documento</strong><p>Busca Word, Excel, Documentos o Hojas de cálculo en esta carpeta.</p></div><iframe id="documentFrame" title="Vista previa de la canción" allow="autoplay"></iframe></div></article></div>
       <div id="videoWidget" class="video-widget hidden"><aside id="videoCard" class="video-card hidden"><div id="videoDragHandle" class="video-heading"><span class="video-icon">▶</span><div><strong>Video</strong><small>Arrastra aquí para mover</small></div><select id="videoChooser" class="file-chooser hidden" aria-label="Elegir video"></select><button id="closeVideo" class="icon-button video-close" aria-label="Cerrar video">×</button></div><div class="video-screen"><iframe id="videoFrame" title="Video de la canción" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div><a id="openVideo" class="video-open" target="_blank" rel="noopener">Abrir video en Drive ↗</a></aside><button id="showVideo" class="video-trigger" aria-expanded="false">VIDEO</button></div>
