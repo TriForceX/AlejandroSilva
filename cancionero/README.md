@@ -1,6 +1,6 @@
 # Cancionero
 
-Aplicación web que muestra las canciones de una carpeta pública de Google Drive. Cada subcarpeta es una canción. Puedes buscar en el índice, ver sus documentos y videos, y abrir los archivos en Drive para editarlos con tu cuenta.
+Aplicación web que muestra las canciones de una carpeta pública de Google Drive. El índice muestra todos los idiomas por defecto y permite filtrar por Español o Inglés, además de buscar por nombre o letra. Puedes ver los documentos y videos de las canciones y abrir los archivos en Drive para editarlos con tu cuenta.
 
 ## Abrir en Windows
 
@@ -9,7 +9,7 @@ Aplicación web que muestra las canciones de una carpeta pública de Google Driv
 
 ## Configurar Google Drive
 
-1. Comparte la carpeta `CANCIONERO` como **Cualquier persona con el enlace → Lector**. Cada subcarpeta corresponde a una canción. `folderId` es el texto que sigue a `/folders/` en el enlace compartido, antes de los parámetros de la URL.
+1. Comparte la carpeta `CANCIONERO` como **Cualquier persona con el enlace → Lector**. Dentro de ella, crea `ESPAÑOL` e `INGLES` y guarda una carpeta por canción en el idioma correspondiente. Las canciones que aún estén directamente en `CANCIONERO` aparecen en **Todas**. `folderId` sigue siendo el identificador de `CANCIONERO`, que aparece después de `/folders/` en el enlace compartido.
 2. En Google Cloud, habilita **Google Drive API** y limita la clave a esa API. En **Restricciones de aplicaciones → Sitios web**, autoriza los sitios donde usarás la app, por ejemplo `http://localhost:8000/*`, `https://asilva.cl` y `https://asilva.cl/*`.
 3. Copia `config.example.js` como `config.js` y completa `driveApiKey` y `folderId`. Git ignora `config.js`.
 

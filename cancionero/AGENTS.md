@@ -16,7 +16,7 @@
 - Mantén el filtro, búsqueda, orden alfabético y navegación de canciones en la misma pestaña con historial Atrás/Adelante.
 - Mantén la hoja a todo el ancho. El botón de edición abre el editor o visor de Drive en otra pestaña y muestra un modal que recarga la canción al aceptar.
 - Conserva el modo pantalla completa del documento, sus controles de zoom/ajustar al alto y el video flotante arrastrable dentro de ese modo.
-- La carpeta de Drive esperada se llama `CANCIONERO` en la raíz de Mi unidad; cada subcarpeta es una canción.
+- La carpeta de Drive esperada se llama `CANCIONERO` en la raíz de Mi unidad. Contiene `ESPAÑOL` e `INGLES`, con una carpeta por canción dentro de cada idioma. El índice muestra todas las canciones por defecto.
 
 ## Configuración y privacidad
 

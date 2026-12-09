@@ -2,9 +2,10 @@
   'use strict';
   const cfg = window.CANCIONERO_CONFIG || {};
   const $ = id => document.getElementById(id);
-  const state = { songs: [], letter: '', zoom: 1, folder: null, currentSong: null, docs: [], videos: [], videoVisible: true, sort: 'asc', query: '' };
+  const state = { songs: [], letter: '', language: '', zoom: 1, currentSong: null, docs: [], videos: [], videoVisible: true, sort: 'asc', query: '' };
   const views = ['loadingView', 'indexView', 'songView', 'errorView'];
   const api = 'https://www.googleapis.com/drive/v3/files';
+  const languagesByFolder = new Map([['espanol', 'es'], ['ingles', 'en']]);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const showView = name => views.forEach(id => $(id).classList.toggle('hidden', id !== name));
   const setLoading = text => { $('loadingText').textContent = text; showView('loadingView'); };
@@ -32,6 +33,21 @@
     } while (pageToken);
     return all;
   }
+  function listFolders(parentId) {
+    return driveList(`'${parentId}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+  }
+  async function listSongs(rootId) {
+    const folders = await listFolders(rootId);
+    const songGroups = await Promise.all(folders.map(async folder => {
+      const name = folder.name.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+      const language = languagesByFolder.get(name);
+      if (!language) return [folder];
+
+      const songs = await listFolders(folder.id);
+      return songs.map(song => ({ ...song, language }));
+    }));
+    return songGroups.flat().sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+  }
   function showError(title, message) { $('errorTitle').textContent = title; $('errorMessage').textContent = message; showView('errorView'); }
   async function loadSongs() {
     setLoading('Cargando el cancionero público…');
@@ -39,8 +55,7 @@
       if (!cfg.driveApiKey || cfg.driveApiKey.startsWith('PEGA_AQUI') || !cfg.folderId || cfg.folderId.startsWith('PEGA_AQUI')) {
         showError('Falta configurar el acceso público', 'Completa driveApiKey y folderId en config.js. Si falta el archivo, créalo a partir de config.example.js.'); return;
       }
-      state.folder = { id: cfg.folderId, name: 'CANCIONERO' };
-      state.songs = (await driveList(`'${state.folder.id}' in parents and mimeType = 'application/vnd.google-apps.folder' and trashed = false`)).sort((a,b) => a.name.localeCompare(b.name, 'es', { sensitivity:'base' }));
+      state.songs = await listSongs(cfg.folderId);
       if (new URLSearchParams(location.search).has('song')) await openSong(new URLSearchParams(location.search).get('song'));
       else renderIndex();
     } catch (e) { showError('No se pudo leer el cancionero público', `${e.message} Comprueba que la carpeta y su contenido sean públicos, y que la API key tenga habilitada Google Drive API.`); }
@@ -54,6 +69,7 @@
     showView('indexView'); $('songCount').textContent = state.songs.length;
     const q = state.query.trim().toLocaleLowerCase('es');
     let rows = state.songs.filter(s => {
+      if (state.language && s.language !== state.language) return false;
       const first = s.name.trim().charAt(0).toLocaleUpperCase('es');
       const normalized = first.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
       const matchesLetter = !state.letter || (state.letter === '#' ? !/^\p{L}/u.test(first) : state.letter === 'Ñ' ? first === 'Ñ' : normalized === state.letter && first !== 'Ñ');
@@ -61,7 +77,7 @@
     });
     if (state.sort === 'desc') rows.reverse();
     $('resultCount').textContent = `${rows.length} ${rows.length === 1 ? 'canción' : 'canciones'}`;
-    $('clearFilters').classList.toggle('hidden', !q && !state.letter);
+    $('clearFilters').classList.toggle('hidden', !q && !state.letter && !state.language);
     $('emptyState').classList.toggle('hidden', rows.length !== 0);
     $('songList').innerHTML = rows.map((s,i) => `<button class="song-row" data-id="${esc(s.id)}"><span class="row-number">${String(i+1).padStart(2,'0')}</span><span class="row-letter">${esc(s.name.slice(0,1).toLocaleUpperCase('es'))}</span><span class="row-name">${esc(s.name)}</span><span class="row-arrow">↗</span></button>`).join('');
     $('songList').querySelectorAll('.song-row').forEach(b => b.addEventListener('click', () => {
@@ -191,7 +207,19 @@
   $('fitHeight').addEventListener('click', () => { setZoom(1); $('fullscreenDocument').scrollTo(0, 0); });
   $('editFile').addEventListener('click', () => { $('editModal').classList.remove('hidden'); $('confirmEditReload').focus(); });
   $('confirmEditReload').addEventListener('click', () => location.reload());
-  $('refresh').addEventListener('click', loadSongs); $('sortOrder').addEventListener('change', e => { state.sort=e.target.value; renderIndex(); }); $('searchInput').addEventListener('input', e => { state.query=e.target.value; renderIndex(); }); $('clearFilters').addEventListener('click', () => { state.query=''; state.letter=''; $('searchInput').value=''; renderIndex(); });
+  $('refresh').addEventListener('click', loadSongs);
+  $('sortOrder').addEventListener('change', e => { state.sort = e.target.value; renderIndex(); });
+  $('searchInput').addEventListener('input', e => { state.query = e.target.value; renderIndex(); });
+  $('songLanguage').value = state.language;
+  $('songLanguage').addEventListener('change', e => { state.language = e.target.value; renderIndex(); });
+  $('clearFilters').addEventListener('click', () => {
+    state.query = '';
+    state.letter = '';
+    state.language = '';
+    $('searchInput').value = '';
+    $('songLanguage').value = '';
+    renderIndex();
+  });
   $('zoomIn').addEventListener('click', () => setZoom(state.zoom + .1)); $('zoomOut').addEventListener('click', () => setZoom(state.zoom - .1));
   $('closeVideo').addEventListener('click', () => setVideoVisibility(false)); $('showVideo').addEventListener('click', () => setVideoVisibility($('videoCard').classList.contains('hidden')));
   $('backToIndex').addEventListener('click', () => {
