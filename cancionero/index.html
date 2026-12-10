@@ -252,14 +252,22 @@
                   <span class="material-icon" aria-hidden="true">expand_more</span>
                 </span>
               </div>
-              <div class="document-actions">
-                <button id="zoomOut" class="icon-button" title="Alejar vista previa" aria-label="Alejar vista previa">
-                  <span class="material-icon" aria-hidden="true">remove</span>
-                </button>
-                <span id="zoomLabel" class="zoom-label">100%</span>
-                <button id="zoomIn" class="icon-button" title="Acercar vista previa" aria-label="Acercar vista previa">
-                  <span class="material-icon" aria-hidden="true">add</span>
-                </button>
+              <div id="documentActions" class="document-actions">
+                <div id="wordControls" class="word-controls hidden" role="group" aria-label="Controles del documento Word">
+                  <button id="wordZoomOut" class="icon-button" type="button" title="Alejar" aria-label="Alejar">
+                    <span class="material-icon" aria-hidden="true">remove</span>
+                  </button>
+                  <output id="wordZoomLabel" aria-label="Nivel de zoom">100%</output>
+                  <button id="wordZoomIn" class="icon-button" type="button" title="Acercar" aria-label="Acercar">
+                    <span class="material-icon" aria-hidden="true">add</span>
+                  </button>
+                  <button id="wordFitWidth" class="icon-button" type="button" title="Ajustar al ancho" aria-label="Ajustar al ancho">
+                    <span class="material-icon" aria-hidden="true">height</span>
+                  </button>
+                  <button id="wordFitHeight" class="icon-button" type="button" title="Ajustar al alto" aria-label="Ajustar al alto">
+                    <span class="material-icon" aria-hidden="true">height</span>
+                  </button>
+                </div>
                 <a
                   id="editFile"
                   class="button button-accent"
@@ -300,6 +308,9 @@
                 <span class="material-icon" aria-hidden="true">music_note</span>
                 <strong>Esta carpeta no tiene un documento</strong>
                 <p>Busca Word, Excel, Documentos o Hojas de cálculo en esta carpeta.</p>
+              </div>
+              <div id="wordPreview" class="word-preview hidden" aria-label="Vista previa de Word">
+                <div id="wordPages" class="word-pages" tabindex="0" aria-label="Páginas del documento"></div>
               </div>
               <iframe
                 id="documentFrame"
@@ -367,18 +378,7 @@
               <span class="material-icon document-icon" aria-hidden="true">description</span>
               <span id="fullscreenFileName">Documento</span>
             </div>
-            <div class="fullscreen-controls">
-              <button id="fullZoomOut" class="icon-button" title="Alejar" aria-label="Alejar">
-                <span class="material-icon" aria-hidden="true">remove</span>
-              </button>
-              <span id="fullZoomLabel" class="zoom-label">100%</span>
-              <button id="fullZoomIn" class="icon-button" title="Acercar" aria-label="Acercar">
-                <span class="material-icon" aria-hidden="true">add</span>
-              </button>
-              <button id="fitHeight" class="button button-fullscreen">
-                <span class="material-icon" aria-hidden="true">height</span>
-                <span>Ajustar al alto</span>
-              </button>
+            <div id="fullscreenControls" class="fullscreen-controls">
               <button
                 id="showFullscreenVideo"
                 class="button button-video hidden"

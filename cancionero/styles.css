@@ -651,13 +651,6 @@ button,a,select {
   background: #f2f4ee;
 }
 
-.zoom-label {
-  width: 40px;
-  text-align: center;
-  color: #7c857c;
-  font-size: 12px;
-}
-
 .document-area {
   height: min(72vh,930px);
   min-height: 430px;
@@ -672,7 +665,56 @@ button,a,select {
   height: 100%;
   border: 0;
   background: #fff;
-  zoom: var(--document-zoom, 1);
+}
+
+.word-preview {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #222;
+}
+
+.word-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: inherit;
+}
+
+.word-controls output {
+  min-width: 4ch;
+  text-align: center;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+#wordFitWidth .material-icon {
+  transform: rotate(90deg);
+}
+
+.word-pages {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+#wordPages .song-docx-wrapper {
+  display: grid;
+  grid-template-columns: repeat(var(--word-columns, 1), max-content);
+  align-items: start;
+  gap: 16px;
+  width: max-content;
+  margin-inline: auto;
+  padding: 16px;
+  background: transparent;
+  color: #000;
+  zoom: var(--word-scale, 1);
+}
+
+#wordPages .song-docx-wrapper > .song-docx {
+  margin: 0;
 }
 
 .document-empty {
@@ -914,10 +956,6 @@ footer {
     display: none;
   }
 
-  .zoom-label {
-    width: 34px;
-  }
-
   .document-area {
     height: 68vh;
     min-height: 370px;
@@ -1046,10 +1084,6 @@ footer {
   max-width: 40vw;
 }
 
-.fullscreen-controls .zoom-label {
-  color: #d2d7d0;
-}
-
 .fullscreen-document {
   min-height: 0;
   width: 100%;
@@ -1137,6 +1171,7 @@ footer {
 
   .document-actions {
     flex: 1 1 100%;
+    flex-wrap: wrap;
     justify-content: flex-end;
   }
 

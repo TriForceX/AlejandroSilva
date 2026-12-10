@@ -14,7 +14,6 @@
     songs: [],
     letter: '',
     language: '',
-    zoom: 1,
     docs: [],
     videos: [],
     videoVisible: false,
@@ -23,6 +22,14 @@
   };
   const views = ['loadingView', 'indexView', 'songView', 'errorView'];
   const api = 'https://www.googleapis.com/drive/v3/files';
+  const driveDownloadApi = 'https://www.googleapis.com/download/drive/v3/files';
+  const wordPreview = $('wordPreview');
+  const wordPages = $('wordPages');
+  const wordControls = $('wordControls');
+  const wideWordPreview = matchMedia('(min-width: 721px)');
+  let documentRequest;
+  let wordScale = 1;
+  let wordFit = null;
   const languagesByFolder = new Map([
     ['espanol', 'es'],
     ['ingles', 'en']
@@ -38,6 +45,11 @@
     showView('loadingView');
   };
   const driveUrl = (id) => `https://drive.google.com/drive/folders/${encodeURIComponent(id)}`;
+  const driveMediaUrl = (file, endpoint = api) => {
+    const url = new URL(`${endpoint}/${encodeURIComponent(file.id)}`);
+    url.search = new URLSearchParams({ alt: 'media', key: cfg.driveApiKey });
+    return url.href;
+  };
   const previewUrl = (f) => {
     const id = encodeURIComponent(f.id);
     if (f.mimeType === 'application/vnd.google-apps.document')
@@ -57,6 +69,8 @@
         : `https://drive.google.com/file/d/${f.id}/view`);
   const isVideo = (f) =>
     f.mimeType?.startsWith('video/') || /\.(mp4|mov|m4v|webm|avi|mpeg|mpg)$/i.test(f.name);
+  const isDocx = (f) =>
+    f.mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || /\.docx$/i.test(f.name);
   const isDoc = (f) =>
     /^(application\/vnd\.google-apps\.(document|spreadsheet|presentation)|application\/(msword|vnd\.openxmlformats-officedocument\.(wordprocessingml\.document|spreadsheetml\.sheet)|vnd\.ms-excel|vnd\.oasis\.opendocument\.(text|spreadsheet)))/.test(
       f.mimeType || ''
@@ -203,7 +217,7 @@
   }
   function renderIndex(scrollLeft = 0) {
     songRequest++;
-    if ($('documentFrame').hasAttribute('src')) setDocument();
+    if (documentRequest) setDocument();
     if (state.videoVisible) setVideoVisibility(false);
     showView('indexView');
     const q = state.query.trim().toLocaleLowerCase('es');
@@ -250,38 +264,140 @@
     el.classList.toggle('hidden', files.length < 2);
     el.onchange = () => onChange(files.find((f) => f.id === el.value));
   }
-  function setDocument(file) {
+  function setDrivePreview(file) {
     const previous = $('documentFrame');
     const frame = previous.cloneNode(false);
-    const loading = $('documentLoading');
     frame.removeAttribute('src');
     frame.classList.add('hidden');
-    loading.classList.toggle('hidden', !file);
+    if (file) {
+      frame.addEventListener('load', () => {
+        if (!frame.isConnected) return;
+        $('documentLoading').classList.add('hidden');
+        frame.classList.remove('hidden');
+      }, { once: true });
+      const url = new URL(previewUrl(file));
+      url.searchParams.set('cancionero', Date.now());
+      frame.src = url.href;
+    }
+    previous.replaceWith(frame);
+  }
+  function setWordZoom(scale) {
+    wordScale = Math.max(0.1, Math.min(3, scale));
+    wordPages.style.setProperty('--word-scale', wordScale);
+    $('wordZoomLabel').textContent = `${Math.round(wordScale * 100)}%`;
+  }
+  function splitWordParagraph(paragraph, breaks) {
+    const range = document.createRange();
+    range.selectNodeContents(paragraph);
+    return [...breaks, null].map((lineBreak, index) => {
+      if (lineBreak) range.setEndBefore(lineBreak);
+      else range.setEnd(paragraph, paragraph.childNodes.length);
+      const line = paragraph.cloneNode(false);
+      if (index) line.style.marginBlockStart = '0';
+      if (lineBreak) line.style.marginBlockEnd = '0';
+      line.append(range.cloneContents());
+      if (lineBreak) range.setStartAfter(lineBreak);
+      return line;
+    });
+  }
+  function paginateWordPreview() {
+    const wrapper = wordPages.querySelector('.song-docx-wrapper');
+    if (wrapper?.childElementCount !== 1) return;
+    let page = wrapper.firstElementChild;
+    const articles = page.querySelectorAll(':scope > article');
+    const pageHeight = Math.ceil(parseFloat(getComputedStyle(page).minHeight));
+    if (articles.length !== 1 || !pageHeight || page.offsetHeight <= pageHeight + 1) return;
+    if (page.querySelector(':scope > :not(header, article, footer)')) return;
+
+    let article = articles[0];
+    const blocks = [...article.children];
+    const template = page.cloneNode(true);
+    template.querySelector('article').replaceChildren();
+    blocks.forEach((block) => block.remove());
+
+    function placeBlock(block) {
+      const pageHasContent = article.childElementCount > 0;
+      article.append(block);
+      if (page.offsetHeight <= pageHeight + 1) return;
+
+      const breaks = block.matches('p') && block.querySelectorAll('br');
+      if (breaks?.length) {
+        block.remove();
+        splitWordParagraph(block, breaks).forEach(placeBlock);
+      } else if (pageHasContent) {
+        const next = template.cloneNode(true);
+        page.after(next);
+        page = next;
+        article = next.querySelector('article');
+        article.append(block);
+      }
+    }
+
+    blocks.forEach(placeBlock);
+  }
+  function layoutWordPages() {
+    const wrapper = wordPages.querySelector('.song-docx-wrapper');
+    if (!wrapper || !wordPages.clientWidth || !wordPages.clientHeight) return;
+    wordPages.style.setProperty('--word-columns', wideWordPreview.matches && wrapper.childElementCount > 1 ? 2 : 1);
+    if (wordFit === 'width') {
+      setWordZoom(wordPages.clientWidth / wrapper.offsetWidth);
+    } else if (wordFit === 'height') {
+      const height = Math.max(...Array.from(wrapper.children, (page) => page.offsetHeight));
+      const { paddingTop, paddingBottom } = getComputedStyle(wrapper);
+      setWordZoom(wordPages.clientHeight / (height + parseFloat(paddingTop) + parseFloat(paddingBottom)));
+    }
+  }
+  async function loadWordPreview(file, signal) {
+    try {
+      const [{ renderAsync }, response] = await Promise.all([
+        import('https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/+esm'),
+        fetch(driveMediaUrl(file, driveDownloadApi), { signal, cache: 'no-store' })
+      ]);
+      if (!response.ok) throw new Error(`Drive respondió ${response.status}.`);
+      const staging = document.createElement('div');
+      await renderAsync(await response.arrayBuffer(), staging, staging, {
+        className: 'song-docx',
+        ignoreLastRenderedPageBreak: false,
+        useBase64URL: true,
+        renderAltChunks: false
+      });
+      if (signal.aborted) return;
+      wordPages.replaceChildren(...staging.childNodes);
+      $('documentLoading').classList.add('hidden');
+      wordPreview.classList.remove('hidden');
+      wordControls.classList.remove('hidden');
+      wordFit = null;
+      setWordZoom(1);
+      paginateWordPreview();
+      layoutWordPages();
+      wordPages.scrollTo(0, 0);
+    } catch (error) {
+      if (signal.aborted) return;
+      console.warn('No se pudo abrir el Word en docx-preview.', error.name);
+      setDrivePreview(file);
+    }
+    $('enterFullscreen').disabled = false;
+  }
+  function setDocument(file) {
+    documentRequest?.abort();
+    documentRequest = file ? new AbortController() : null;
+    wordPreview.classList.add('hidden');
+    wordControls.classList.add('hidden');
+    wordPages.replaceChildren();
+    $('documentLoading').classList.toggle('hidden', !file);
     $('documentEmpty').classList.toggle('hidden', Boolean(file));
     $('editFile').classList.toggle('hidden', !file);
-    $('enterFullscreen').disabled = !file;
+    const useWordViewer = file && isDocx(file);
+    $('enterFullscreen').disabled = !file || Boolean(useWordViewer);
+    setDrivePreview(useWordViewer ? null : file);
     if (!file) {
-      previous.replaceWith(frame);
       $('documentLabel').textContent = 'Sin documento';
       return;
     }
-
-    frame.addEventListener(
-      'load',
-      () => {
-        if (!frame.isConnected) return;
-        loading.classList.add('hidden');
-        frame.classList.remove('hidden');
-      },
-      { once: true }
-    );
-    const url = new URL(previewUrl(file));
-    url.searchParams.set('cancionero', Date.now());
-    frame.src = url.href;
-    previous.replaceWith(frame);
     $('documentLabel').textContent = file.name;
     $('editFile').href = editUrl(file);
     $('fullscreenFileName').textContent = file.name;
+    if (useWordViewer) loadWordPreview(file, documentRequest.signal);
   }
   function setVideo(file) {
     const player = $('videoPlayer');
@@ -306,15 +422,14 @@
       frame.src = previewUrl(file);
       frame.classList.remove('hidden');
     };
-    const url = new URL(`${api}/${encodeURIComponent(file.id)}`);
-    url.search = new URLSearchParams({ alt: 'media', key: cfg.driveApiKey });
-    player.src = url.href;
+    player.src = driveMediaUrl(file);
     player.play().catch(() => {});
   }
   async function openSong(id) {
     const request = ++songRequest;
     const isCurrent = () =>
       request === songRequest && new URLSearchParams(location.search).get('song') === id;
+    if (documentRequest) setDocument();
     if (state.videoVisible) setVideoVisibility(false);
     setLoading('Abriendo la canción…');
     try {
@@ -423,27 +538,32 @@
   const fullscreenOverlay = $('fullscreenOverlay');
   let videoPlaceholder = null,
     fullscreenFallback = false;
-  function setZoom(n) {
-    state.zoom = Math.max(0.6, Math.min(1.6, Math.round(n * 10) / 10));
-    for (const id of ['documentFrame', 'fullscreenFrame'])
-      $(id).style.setProperty('--document-zoom', state.zoom);
-    $('zoomLabel').textContent = $('fullZoomLabel').textContent =
-      `${Math.round(state.zoom * 100)}%`;
+  function moveWordPreview(container, toolbar) {
+    const { scrollLeft, scrollTop } = wordPages;
+    container.append(wordPreview);
+    toolbar.prepend(wordControls);
+    layoutWordPages();
+    wordPages.scrollTo(scrollLeft, scrollTop);
   }
   async function enterFullscreen() {
-    if (!$('documentFrame').getAttribute('src')) return;
+    const showingWord = !wordPreview.classList.contains('hidden');
+    if (!showingWord && !$('documentFrame').getAttribute('src')) return;
     $('fullscreenFileName').textContent = $('documentLabel').textContent;
     const previous = $('fullscreenFrame');
-    const frame = previous.cloneNode(false);
-    frame.src = $('documentFrame').src;
-    previous.replaceWith(frame);
-    setZoom(state.zoom);
+    if (showingWord) previous.classList.add('hidden');
+    else {
+      const frame = previous.cloneNode(false);
+      frame.classList.remove('hidden');
+      frame.src = $('documentFrame').src;
+      previous.replaceWith(frame);
+    }
     if (!videoPlaceholder) {
       videoPlaceholder = document.createComment('video-widget-home');
       videoWidget.before(videoPlaceholder);
     }
     fullscreenOverlay.append(videoWidget);
     fullscreenOverlay.classList.remove('hidden');
+    if (showingWord) moveWordPreview($('fullscreenDocument'), $('fullscreenControls'));
     try {
       if (!fullscreenOverlay.requestFullscreen) throw new Error('Pantalla completa no disponible');
       await fullscreenOverlay.requestFullscreen();
@@ -453,6 +573,8 @@
     }
   }
   function finishFullscreen() {
+    if (wordPreview.parentElement === $('fullscreenDocument'))
+      moveWordPreview($('documentArea'), $('documentActions'));
     fullscreenOverlay.classList.add('hidden');
     fullscreenOverlay.classList.remove('fullscreen-fallback');
     fullscreenFallback = false;
@@ -481,12 +603,18 @@
   });
   $('enterFullscreen').addEventListener('click', enterFullscreen);
   $('exitFullscreen').addEventListener('click', exitFullscreen);
-  $('fullZoomIn').addEventListener('click', () => setZoom(state.zoom + 0.1));
-  $('fullZoomOut').addEventListener('click', () => setZoom(state.zoom - 0.1));
-  $('fitHeight').addEventListener('click', () => {
-    setZoom(1);
-    $('fullscreenDocument').scrollTo(0, 0);
-  });
+  for (const [id, factor] of [['wordZoomIn', 1.1], ['wordZoomOut', 1 / 1.1]])
+    $(id).addEventListener('click', () => {
+      wordFit = null;
+      setWordZoom(wordScale * factor);
+    });
+  for (const [id, fit] of [['wordFitWidth', 'width'], ['wordFitHeight', 'height']])
+    $(id).addEventListener('click', () => {
+      wordFit = fit;
+      layoutWordPages();
+    });
+  new ResizeObserver(layoutWordPages).observe(wordPages);
+  wideWordPreview.addEventListener('change', layoutWordPages);
   $('editFile').addEventListener('click', () => {
     $('editModal').classList.remove('hidden');
     $('confirmEditReload').focus();
@@ -569,8 +697,6 @@
     $('songLanguage').value = '';
     renderIndex();
   });
-  $('zoomIn').addEventListener('click', () => setZoom(state.zoom + 0.1));
-  $('zoomOut').addEventListener('click', () => setZoom(state.zoom - 0.1));
   $('closeVideo').addEventListener('click', () => setVideoVisibility(false));
   videoButtons.forEach((button) => button.addEventListener('click', () => setVideoVisibility(!state.videoVisible)));
   $('backToIndex').addEventListener('click', () => {

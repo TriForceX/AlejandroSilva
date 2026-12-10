@@ -6,6 +6,10 @@ El total de canciones aparece en la barra superior. La búsqueda y los filtros e
 
 El basurero a la derecha del buscador borra la búsqueda y restablece los filtros de idioma y letra, incluso con el campo de búsqueda vacío.
 
+## Vista previa de Word
+
+Los `.docx` se leen directamente desde Drive con `docx-preview`, que se carga desde jsDelivr al abrir la primera canción con ese formato. Se abren al 100 %. La barra del documento incluye zoom y ajuste al ancho y al alto, también en pantalla completa. Las hojas se muestran en pares en escritorio y en una columna en móvil. Si el archivo se dibuja como una sola hoja larga, el visor puede dividir el contenido al llegar a un párrafo o salto de línea. Esta paginación aproximada puede diferir de Word. Los `.doc` antiguos, los demás formatos y los `.docx` que el visor no logra abrir se muestran en Drive.
+
 ## Abrir en VS Code
 
 1. Si ya tienes `config.js`, conserva ese archivo. Si falta, sigue los pasos de configuración de Drive más abajo.
