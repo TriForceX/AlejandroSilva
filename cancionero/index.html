@@ -16,16 +16,24 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,700&display=swap"
       rel="stylesheet"
     />
-	<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎵</text></svg>">
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&amp;icon_names=add,arrow_back,arrow_forward,arrow_outward,close,delete,description,expand_more,fullscreen,height,music_note,open_in_new,play_arrow,refresh,remove,search&amp;display=block"
+      rel="stylesheet"
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/music_note/materialsymbolsrounded/music_note_24px.svg"
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <header class="topbar">
       <a class="brand" href="./" aria-label="Cancionero, inicio">
-        <span class="brand-mark">♫</span>
+        <span class="material-icon brand-mark" aria-hidden="true">music_note</span>
         <span>
           CANCIONERO
           <small>Biblioteca musical</small>
@@ -62,19 +70,18 @@
               <div class="hero-record">
                 <span class="record record-back"></span>
                 <span class="record record-front"><i></i></span>
-                <span class="art-note">♪</span>
+                <span class="material-icon art-note">music_note</span>
               </div>
             </div>
           </div>
           <div class="library-controls">
             <div class="library-heading">
               <div>
-                <div class="eyebrow eyebrow-muted">TU REPERTORIO</div>
                 <h2>Índice de canciones</h2>
               </div>
               <div class="library-actions">
                 <button id="refresh" class="button button-quiet">
-                  ↻
+                  <span class="material-icon action-icon" aria-hidden="true">refresh</span>
                   <span>Actualizar</span>
                 </button>
                 <a
@@ -83,28 +90,31 @@
                   target="_blank"
                   rel="noopener"
                 >
-                  Abrir en Google Drive
+                  <span class="material-icon action-icon" aria-hidden="true">open_in_new</span>
+                  <span>Abrir en Google Drive</span>
                 </a>
               </div>
             </div>
             <div class="toolbar">
-              <div class="search">
-                <span aria-hidden="true">⌕</span>
-                <input
-                  id="searchInput"
-                  type="search"
-                  aria-label="Buscar canciones"
-                  placeholder="Buscar una canción…"
-                  autocomplete="off"
-                />
+              <div class="search-row">
+                <div class="search">
+                  <span class="material-icon" aria-hidden="true">search</span>
+                  <input
+                    id="searchInput"
+                    type="search"
+                    aria-label="Buscar canciones"
+                    placeholder="Buscar una canción…"
+                    autocomplete="off"
+                  />
+                </div>
                 <button
                   id="clearFilters"
-                  class="clear-search hidden"
+                  class="clear-search"
                   type="button"
                   aria-label="Limpiar filtros"
                   title="Limpiar filtros"
                 >
-                  <span class="trash-icon" aria-hidden="true"></span>
+                  <span class="material-icon trash-icon" aria-hidden="true">delete</span>
                 </button>
               </div>
               <label class="sort-wrap language-filter">
@@ -114,19 +124,22 @@
                   <option value="es">Español</option>
                   <option value="en">Inglés</option>
                 </select>
+                <span class="material-icon select-arrow" aria-hidden="true">expand_more</span>
               </label>
               <label class="sort-wrap">
                 <span>Orden</span>
                 <select id="sortOrder">
-                  <option value="asc">A → Z</option>
-                  <option value="desc">Z → A</option>
+                  <option value="asc">A–Z</option>
+                  <option value="desc">Z–A</option>
                 </select>
+                <span class="material-icon select-arrow" aria-hidden="true">expand_more</span>
               </label>
               <label class="sort-wrap letter-filter">
                 <span>Letra:</span>
                 <select id="letterFilter">
                   <option value="">Todas</option>
                 </select>
+                <span class="material-icon select-arrow" aria-hidden="true">expand_more</span>
               </label>
             </div>
             <div id="alphabet" class="alphabet" aria-label="Filtrar por letra"></div>
@@ -152,7 +165,7 @@
               aria-keyshortcuts="ArrowLeft"
               aria-controls="songList"
             >
-              <span class="nav-arrow" aria-hidden="true">←</span>
+              <span class="material-icon nav-arrow" aria-hidden="true">arrow_back</span>
               Anterior
             </button>
             <button
@@ -163,11 +176,11 @@
               aria-controls="songList"
             >
               Siguiente
-              <span class="nav-arrow" aria-hidden="true">→</span>
+              <span class="material-icon nav-arrow" aria-hidden="true">arrow_forward</span>
             </button>
           </nav>
           <div id="emptyState" class="empty-state hidden">
-            <span>♫</span>
+            <span class="material-icon" aria-hidden="true">music_note</span>
             <strong>No encontramos canciones</strong>
             <p>Prueba con otros filtros.</p>
           </div>
@@ -176,7 +189,7 @@
       <section id="songView" class="song-view hidden">
         <nav class="song-nav">
           <button id="backToIndex" class="back-link">
-            ←
+            <span class="material-icon" aria-hidden="true">arrow_back</span>
             <span>Volver al índice</span>
           </button>
           <span id="songPosition" class="song-position"></span>
@@ -190,28 +203,41 @@
           <article class="document-card">
             <div class="document-toolbar">
               <div class="document-heading">
-                <span class="document-icon">▤</span>
+                <span class="material-icon document-icon" aria-hidden="true">description</span>
                 <span id="documentLabel">Documento</span>
-                <select
-                  id="fileChooser"
-                  class="file-chooser hidden"
-                  aria-label="Elegir documento"
-                ></select>
+                <span class="file-picker">
+                  <select
+                    id="fileChooser"
+                    class="file-chooser hidden"
+                    aria-label="Elegir documento"
+                  ></select>
+                  <span class="material-icon" aria-hidden="true">expand_more</span>
+                </span>
               </div>
               <div class="document-actions">
                 <button id="zoomOut" class="icon-button" title="Alejar" aria-label="Alejar">
-                  −
+                  <span class="material-icon" aria-hidden="true">remove</span>
                 </button>
                 <span id="zoomLabel" class="zoom-label">100%</span>
                 <button id="zoomIn" class="icon-button" title="Acercar" aria-label="Acercar">
-                  +
+                  <span class="material-icon" aria-hidden="true">add</span>
                 </button>
-                <a id="editFile" class="button button-accent" target="_blank" rel="noopener">
-                  ↗
+                <a
+                  id="editFile"
+                  class="button button-accent"
+                  target="_blank"
+                  rel="noopener"
+                  aria-label="Editar"
+                >
+                  <span class="material-icon" aria-hidden="true">open_in_new</span>
                   <span>Editar</span>
                 </a>
-                <button id="enterFullscreen" class="button button-fullscreen">
-                  ⛶
+                <button
+                  id="enterFullscreen"
+                  class="button button-fullscreen"
+                  aria-label="Pantalla completa"
+                >
+                  <span class="material-icon" aria-hidden="true">fullscreen</span>
                   <span>Pantalla completa</span>
                 </button>
               </div>
@@ -222,7 +248,7 @@
                 <strong>Cargando la vista previa…</strong>
               </div>
               <div id="documentEmpty" class="document-empty hidden">
-                <span>♫</span>
+                <span class="material-icon" aria-hidden="true">music_note</span>
                 <strong>Esta carpeta no tiene un documento</strong>
                 <p>Busca Word, Excel, Documentos o Hojas de cálculo en esta carpeta.</p>
               </div>
@@ -238,18 +264,21 @@
         <div id="videoWidget" class="video-widget hidden">
           <aside id="videoCard" class="video-card hidden">
             <div id="videoDragHandle" class="video-heading">
-              <span class="video-icon">▶</span>
+              <span class="material-icon video-icon" aria-hidden="true">play_arrow</span>
               <div>
                 <strong>Video</strong>
                 <small>Arrastra aquí para mover</small>
               </div>
-              <select
-                id="videoChooser"
-                class="file-chooser hidden"
-                aria-label="Elegir video"
-              ></select>
+              <span class="file-picker">
+                <select
+                  id="videoChooser"
+                  class="file-chooser hidden"
+                  aria-label="Elegir video"
+                ></select>
+                <span class="material-icon" aria-hidden="true">expand_more</span>
+              </span>
               <button id="closeVideo" class="icon-button video-close" aria-label="Cerrar video">
-                ×
+                <span class="material-icon" aria-hidden="true">close</span>
               </button>
             </div>
             <div class="video-screen">
@@ -261,7 +290,8 @@
               ></iframe>
             </div>
             <a id="openVideo" class="video-open" target="_blank" rel="noopener">
-              Abrir video en Drive ↗
+              <span class="material-icon" aria-hidden="true">open_in_new</span>
+              <span>Abrir video en Drive</span>
             </a>
           </aside>
           <button id="showVideo" class="video-trigger" aria-expanded="false">VIDEO</button>
@@ -273,23 +303,23 @@
         >
           <div class="fullscreen-toolbar">
             <div class="fullscreen-file">
-              <span class="document-icon">▤</span>
+              <span class="material-icon document-icon" aria-hidden="true">description</span>
               <span id="fullscreenFileName">Documento</span>
             </div>
             <div class="fullscreen-controls">
               <button id="fullZoomOut" class="icon-button" title="Alejar" aria-label="Alejar">
-                −
+                <span class="material-icon" aria-hidden="true">remove</span>
               </button>
               <span id="fullZoomLabel" class="zoom-label">100%</span>
               <button id="fullZoomIn" class="icon-button" title="Acercar" aria-label="Acercar">
-                +
+                <span class="material-icon" aria-hidden="true">add</span>
               </button>
               <button id="fitHeight" class="button button-fullscreen">
-                ↕
+                <span class="material-icon" aria-hidden="true">height</span>
                 <span>Ajustar al alto</span>
               </button>
               <button id="exitFullscreen" class="button button-dark">
-                ×
+                <span class="material-icon" aria-hidden="true">close</span>
                 <span>Salir</span>
               </button>
             </div>
@@ -304,11 +334,14 @@
         </section>
         <div class="song-footer">
           <span>Los cambios se guardan directamente en Google Drive.</span>
-          <a id="folderLink" target="_blank" rel="noopener">Abrir carpeta en Drive ↗</a>
+          <a id="folderLink" target="_blank" rel="noopener">
+            <span class="material-icon" aria-hidden="true">open_in_new</span>
+            <span>Abrir carpeta en Drive</span>
+          </a>
         </div>
       </section>
       <section id="errorView" class="error-view hidden">
-        <span>♪</span>
+        <span class="material-icon" aria-hidden="true">music_note</span>
         <h2 id="errorTitle">No se pudo cargar</h2>
         <p id="errorMessage"></p>
         <button id="retry" class="button button-dark">Intentar de nuevo</button>
@@ -326,7 +359,7 @@
       aria-labelledby="editModalTitle"
     >
       <div class="modal-card">
-        <span class="modal-mark">↗</span>
+        <span class="material-icon modal-mark" aria-hidden="true">open_in_new</span>
         <h2 id="editModalTitle">Edición abierta en otra pestaña</h2>
         <p>
           Cuando termines de editar en Google Drive, cierra esa pestaña y vuelve a esta canción. Al

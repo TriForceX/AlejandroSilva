@@ -216,7 +216,6 @@
       return (!q || s.name.toLocaleLowerCase('es').includes(q)) && matchesLetter;
     });
     if (state.sort === 'desc') rows.reverse();
-    $('clearFilters').classList.toggle('hidden', state.query === '');
     $('emptyState').classList.toggle('hidden', rows.length !== 0);
     const buttons = rows.map(
       (song, i) =>
@@ -224,7 +223,7 @@
         `<span class="row-number" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>` +
         `<span class="row-letter" aria-hidden="true">${esc(song.name.slice(0, 1).toLocaleUpperCase('es'))}</span>` +
         `<span class="row-name">${esc(song.name)}</span>` +
-        '<span class="row-arrow" aria-hidden="true">↗</span></button>'
+        '<span class="material-icon row-arrow" aria-hidden="true">arrow_outward</span></button>'
     );
     const columns = [];
     for (let offset = 0; offset < buttons.length; offset += songsPerColumn) {
@@ -539,7 +538,6 @@
     $('searchInput').value = '';
     $('songLanguage').value = '';
     renderIndex();
-    $('searchInput').focus({ preventScroll: true });
   });
   $('zoomIn').addEventListener('click', () => setZoom(state.zoom + 0.1));
   $('zoomOut').addEventListener('click', () => setZoom(state.zoom - 0.1));
