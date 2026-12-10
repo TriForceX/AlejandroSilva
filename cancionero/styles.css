@@ -6,7 +6,7 @@
   --green: #24543b;
   --green-light: #64834d;
   --lime: #d0f06b;
-  --line: #d7d6cf;
+  --line: #cac9c2;
   --white: #fff;
   --serif: 'Source Serif 4', Georgia, serif;
   --sans: 'DM Sans',Arial,sans-serif;
@@ -1428,8 +1428,8 @@ main,
   min-width: 0;
 }
 
-.song-column:first-child {
-  border-top: 1px solid var(--line);
+.song-column:last-child > .song-row:last-child {
+  border-bottom: 0;
 }
 
 .song-row:focus-visible,
@@ -1578,8 +1578,8 @@ main,
     overflow-x: auto;
   }
 
-  .song-column {
-    border-top: 1px solid var(--line);
+  .song-column > .song-row:last-child {
+    border-bottom: 0;
   }
 }
 
