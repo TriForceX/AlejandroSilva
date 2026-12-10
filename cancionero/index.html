@@ -45,6 +45,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#101713" />
     <title>Cancionero · Biblioteca musical</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎵</text></svg>">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -54,11 +55,6 @@
     <link
       href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&amp;icon_names=add,arrow_back,arrow_forward,arrow_outward,close,delete,description,expand_more,fullscreen,height,music_note,open_in_new,play_arrow,refresh,remove,search&amp;display=block"
       rel="stylesheet"
-    />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/music_note/materialsymbolsrounded/music_note_24px.svg"
     />
     <!-- <link rel="stylesheet" href="styles.css" /> -->
     <script>appLoadAssets("styles.css");</script>
@@ -220,17 +216,26 @@
         </div>
       </section>
       <section id="songView" class="song-view hidden">
-        <nav class="song-nav">
-          <button id="backToIndex" class="back-link">
-            <span class="material-icon" aria-hidden="true">arrow_back</span>
-            <span>Volver al índice</span>
-          </button>
-          <span id="songPosition" class="song-position"></span>
-        </nav>
         <div class="song-header">
-          <div class="eyebrow eyebrow-muted">CANCIÓN</div>
+          <div class="library-actions">
+            <button id="backToIndex" class="button button-quiet" type="button">
+              <span class="material-icon action-icon" aria-hidden="true">arrow_back</span>
+              <span>Volver al índice</span>
+            </button>
+            <a id="folderLink" class="button button-quiet" target="_blank" rel="noopener">
+              <span class="material-icon action-icon" aria-hidden="true">open_in_new</span>
+              <span>Abrir carpeta en Drive</span>
+            </a>
+          </div>
           <h1 id="songTitle"></h1>
-          <div id="fileMeta" class="file-meta"></div>
+          <div id="songPosition" class="file-meta">Canción</div>
+          <div class="hero-art" aria-hidden="true">
+            <div class="hero-record">
+              <span class="record record-back"></span>
+              <span class="record record-front"><i></i></span>
+              <span class="material-icon art-note">music_note</span>
+            </div>
+          </div>
         </div>
         <div class="song-layout">
           <article class="document-card">
@@ -367,10 +372,6 @@
         </section>
         <div class="song-footer">
           <span>Los cambios se guardan directamente en Google Drive.</span>
-          <a id="folderLink" target="_blank" rel="noopener">
-            <span class="material-icon" aria-hidden="true">open_in_new</span>
-            <span>Abrir carpeta en Drive</span>
-          </a>
         </div>
       </section>
       <section id="errorView" class="error-view hidden">

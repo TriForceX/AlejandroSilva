@@ -281,10 +281,6 @@
     $('documentLabel').textContent = file.name;
     $('editFile').href = editUrl(file);
     $('fullscreenFileName').textContent = file.name;
-    $('fileMeta').textContent =
-      file.mimeType?.includes('spreadsheet') || /\.xlsx?$/i.test(file.name)
-        ? 'Hoja de cálculo · Vista previa de Google Drive'
-        : 'Documento · Vista previa de Google Drive';
   }
   function setVideo(file) {
     if (file) $('videoFrame').src = previewUrl(file);
@@ -297,8 +293,9 @@
       request === songRequest && new URLSearchParams(location.search).get('song') === id;
     setLoading('Abriendo la canción…');
     try {
+      const songIndex = state.songs.findIndex((s) => s.id === id);
       const song =
-        state.songs.find((s) => s.id === id) ||
+        state.songs[songIndex] ||
         (await fetch(
           `${api}/${encodeURIComponent(id)}?fields=id,name,mimeType,webViewLink,parents&key=${encodeURIComponent(cfg.driveApiKey)}`,
           { cache: 'no-store' }
@@ -316,7 +313,7 @@
       $('songTitle').textContent = song.name;
       $('folderLink').href = driveUrl(song.id);
       $('songPosition').textContent =
-        `${state.songs.findIndex((s) => s.id === id) + 1} / ${state.songs.length}`;
+        songIndex < 0 ? 'Canción' : `Canción ${songIndex + 1} (de ${state.songs.length})`;
       setChooser($('fileChooser'), state.docs, setDocument);
       setDocument(state.docs[0]);
       setChooser($('videoChooser'), state.videos, setVideo);
