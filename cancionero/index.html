@@ -325,24 +325,37 @@
               ></select>
               <span class="material-icon" aria-hidden="true">expand_more</span>
             </span>
+            <button
+              id="toggleVideoSize"
+              class="icon-button"
+              type="button"
+              title="Minimizar video"
+              aria-label="Minimizar video"
+              aria-controls="videoContent"
+              aria-expanded="true"
+            >
+              <span class="material-icon" aria-hidden="true">remove</span>
+            </button>
             <button id="closeVideo" class="icon-button video-close" aria-label="Cerrar video">
               <span class="material-icon" aria-hidden="true">close</span>
             </button>
           </div>
-          <div class="video-screen">
-            <video id="videoPlayer" aria-label="Video de la canción" controls playsinline></video>
-            <iframe
-              id="videoFrame"
-              class="hidden"
-              title="Video de la canción"
-              allow="autoplay; encrypted-media; picture-in-picture"
-              allowfullscreen
-            ></iframe>
+          <div id="videoContent">
+            <div class="video-screen">
+              <video id="videoPlayer" aria-label="Video de la canción" controls playsinline></video>
+              <iframe
+                id="videoFrame"
+                class="hidden"
+                title="Video de la canción"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowfullscreen
+              ></iframe>
+            </div>
+            <a id="openVideo" class="video-open" target="_blank" rel="noopener">
+              <span class="material-icon" aria-hidden="true">open_in_new</span>
+              <span>Abrir video en Drive</span>
+            </a>
           </div>
-          <a id="openVideo" class="video-open" target="_blank" rel="noopener">
-            <span class="material-icon" aria-hidden="true">open_in_new</span>
-            <span>Abrir video en Drive</span>
-          </a>
         </aside>
         <section
           id="fullscreenOverlay"

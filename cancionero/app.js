@@ -353,9 +353,18 @@
     videoWidget.classList.toggle('hidden', !visible);
     videoButtons.forEach((button) => button.setAttribute('aria-expanded', String(visible)));
     if (visible) {
+      setVideoMinimized(false);
       restoreVideoPosition();
       setVideo(state.videos.find((f) => f.id === $('videoChooser').value) || state.videos[0]);
     } else setVideo();
+  }
+  function setVideoMinimized(minimized) {
+    const label = minimized ? 'Maximizar video' : 'Minimizar video';
+    videoContent.classList.toggle('hidden', minimized);
+    videoSizeButton.title = label;
+    videoSizeButton.setAttribute('aria-label', label);
+    videoSizeButton.setAttribute('aria-expanded', String(!minimized));
+    videoSizeButton.querySelector('.material-icon').textContent = minimized ? 'add' : 'remove';
   }
   function positionVideo(left, top) {
     videoWidget.style.right = 'auto';
@@ -376,8 +385,15 @@
   }
   const videoHandle = $('videoDragHandle'),
     videoWidget = $('videoWidget'),
+    videoContent = $('videoContent'),
+    videoSizeButton = $('toggleVideoSize'),
     videoButtons = document.querySelectorAll('[aria-controls="videoWidget"]');
   let videoDrag = null;
+  videoSizeButton.addEventListener('click', () => {
+    const { left, top } = videoWidget.getBoundingClientRect();
+    setVideoMinimized(!videoContent.classList.contains('hidden'));
+    positionVideo(left, top);
+  });
   videoHandle.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, select, a')) return;
     const rect = videoWidget.getBoundingClientRect();
