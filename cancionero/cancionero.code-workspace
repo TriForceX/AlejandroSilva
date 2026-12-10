@@ -1,0 +1,53 @@
+{
+	"folders": [
+		{
+			"path": ".",
+			"name": "Cancionero"
+		}
+	],
+	"tasks": {
+		"version": "2.0.0",
+		"tasks": [
+			{
+				"label": "Iniciar servidor del Cancionero",
+				"type": "process",
+				"command": "python",
+				"args": [
+					"-u",
+					"-c",
+					"import sys; exec('\\n'.join(sys.argv[1:]))",
+					"from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer",
+					"from threading import Thread",
+					"import webbrowser",
+					"url = 'http://localhost:8000/'",
+					"def abrir_navegador():",
+					"    if not webbrowser.open(url, new=2):",
+					"        print(f'Abre {url} en el navegador.')",
+					"try:",
+					"    server = ThreadingHTTPServer(('127.0.0.1', 8000), SimpleHTTPRequestHandler)",
+					"except OSError as error:",
+					"    raise SystemExit(f'No se pudo iniciar el Cancionero en {url} ({error}).')",
+					"with server:",
+					"    print(f'Cancionero disponible en {url}')",
+					"    Thread(target=abrir_navegador, daemon=True).start()",
+					"    try:",
+					"        server.serve_forever()",
+					"    except KeyboardInterrupt:",
+					"        pass"
+				],
+				"options": {
+					"cwd": "${workspaceFolder:Cancionero}"
+				},
+				"runOptions": {
+					"runOn": "folderOpen"
+				},
+				"presentation": {
+					"echo": false,
+					"reveal": "silent",
+					"panel": "dedicated"
+				},
+				"problemMatcher": []
+			}
+		]
+	}
+}

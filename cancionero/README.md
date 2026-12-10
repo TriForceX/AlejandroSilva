@@ -6,10 +6,27 @@ El total de canciones aparece en la barra superior. La búsqueda y los filtros e
 
 Al escribir en el buscador, aparece un basurero que borra la búsqueda y restablece los filtros de idioma y letra.
 
-## Abrir en Windows
+## Abrir en VS Code
 
 1. Si ya tienes `config.js`, conserva ese archivo. Si falta, sigue los pasos de configuración de Drive más abajo.
-2. Ejecuta `iniciar-cancionero.bat`, deja abierta la ventana del servidor y entra en [localhost:8000](http://localhost:8000/).
+2. Abre `cancionero.code-workspace` en VS Code. La tarea **Iniciar servidor del Cancionero** usa el servidor HTTP incluido en Python y se inicia al abrir un workspace de confianza si permitiste sus tareas automáticas. También puedes iniciarla desde **Terminal → Ejecutar tarea**.
+3. Cuando esté listo, la tarea abre [localhost:8000](http://localhost:8000/) en tu navegador predeterminado. La terminal de VS Code muestra el mismo enlace.
+
+El arranque está definido en el workspace y usa el comando `python`. El código de la app se ejecuta directamente en el navegador.
+
+## Abrir desde una terminal
+
+1. Con Python 3 instalado, abre una terminal en la carpeta `cancionero`, donde está `index.html`. Si te falta `config.js`, sigue la sección de configuración de Google Drive.
+2. Ejecuta el servidor HTTP incluido en Python:
+
+   ```sh
+   python -m http.server 8000 --bind 127.0.0.1
+   ```
+
+   Si en tu equipo el comando es `python3` o `py`, úsalo en lugar de `python`.
+3. Deja la terminal abierta y entra en [http://localhost:8000/](http://localhost:8000/). Escribe `localhost` en el navegador aunque la terminal muestre `127.0.0.1`, para que el sitio coincida con el autorizado en Google Cloud.
+
+Pulsa **Ctrl+C** en la terminal para detener el servidor.
 
 ## Configurar Google Drive
 
