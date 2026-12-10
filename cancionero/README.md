@@ -9,22 +9,71 @@ Al escribir en el buscador, aparece un basurero que borra la búsqueda y restabl
 ## Abrir en VS Code
 
 1. Si ya tienes `config.js`, conserva ese archivo. Si falta, sigue los pasos de configuración de Drive más abajo.
-2. Abre `cancionero.code-workspace` en VS Code. La tarea **Iniciar servidor del Cancionero** usa el servidor HTTP incluido en Python y se inicia al abrir un workspace de confianza si permitiste sus tareas automáticas. También puedes iniciarla desde **Terminal → Ejecutar tarea**.
+2. Abre `cancionero.code-workspace` en VS Code. La tarea **Iniciar servidor local** usa Windows PowerShell y se inicia al abrir un workspace de confianza si permitiste sus tareas automáticas. También puedes iniciarla desde **Terminal → Ejecutar tarea**.
 3. Cuando esté listo, la tarea abre [localhost:8000](http://localhost:8000/) en tu navegador predeterminado. La terminal de VS Code muestra el mismo enlace.
-
-El arranque está definido en el workspace y usa el comando `python`. El código de la app se ejecuta directamente en el navegador.
 
 ## Abrir desde una terminal
 
-1. Con Python 3 instalado, abre una terminal en la carpeta `cancionero`, donde está `index.html`. Si te falta `config.js`, sigue la sección de configuración de Google Drive.
-2. Ejecuta el servidor HTTP incluido en Python:
+1. Abre **Windows PowerShell** en la carpeta `cancionero`, donde está `index.html`. Si te falta `config.js`, sigue la sección de configuración de Google Drive.
+2. Copia y pega todo el siguiente comando en PowerShell:
+   <details><summary>Ver código</summary>
 
-   ```sh
-   python -m http.server 8000 --bind 127.0.0.1
+   ```powershell
+   & {
+       $ErrorActionPreference = 'Stop'
+       $url = 'http://localhost:8000/'
+       $root = (Get-Location).ProviderPath
+       $contentTypes = @{
+           'index.html' = 'text/html; charset=utf-8'
+           'styles.css' = 'text/css; charset=utf-8'
+           'app.js' = 'text/javascript; charset=utf-8'
+           'config.js' = 'text/javascript; charset=utf-8'
+       }
+       $newLine = [string]::Concat([char]13, [char]10)
+       $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 8000)
+       try { $listener.Start(); } catch { throw ('No se pudo iniciar el Cancionero en ' + $url + ': ' + $_.Exception.Message); }
+       try {
+           Write-Host ('Cancionero disponible en ' + $url)
+           try { Start-Process $url; } catch { Write-Host ('Abre ' + $url + ' en el navegador.'); }
+           while ($true) {
+               if (!$listener.Pending()) { Start-Sleep -Milliseconds 25; continue; }
+               $client = $listener.AcceptTcpClient()
+               try {
+                   $client.ReceiveTimeout = 1000
+                   $stream = $client.GetStream()
+                   $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::ASCII)
+                   if ($reader.ReadLine() -notmatch '^(GET|HEAD) /([^ ]*) HTTP/1[.][01]$') { continue; }
+                   $method = $Matches[1]
+                   $name = ($Matches[2] -split '[?#]', 2)[0]
+                   if ($name -eq '') { $name = 'index.html'; }
+                   for ($i = 0; $i -lt 64; $i++) { if (!$reader.ReadLine()) { break; }; }
+                   $status = '404 Not Found'
+                   $type = 'text/plain; charset=utf-8'
+                   $body = [byte[]]@()
+                   if ($contentTypes.ContainsKey($name)) {
+                       $file = Join-Path $root $name
+                       if (Test-Path -LiteralPath $file -PathType Leaf) {
+                           $status = '200 OK'
+                           $type = $contentTypes[$name]
+                           $body = [IO.File]::ReadAllBytes($file)
+                       }
+                   }
+                   $header = 'HTTP/1.1 {0}{3}Content-Type: {1}{3}Content-Length: {2}{3}Cache-Control: no-store{3}Connection: close{3}{3}' -f $status, $type, $body.Length, $newLine
+                   $bytes = [Text.Encoding]::ASCII.GetBytes($header)
+                   $stream.Write($bytes, 0, $bytes.Length)
+                   if ($method -eq 'GET' -and $body.Length -gt 0) { $stream.Write($body, 0, $body.Length); }
+               } catch [IO.IOException] {
+                   continue
+               } finally {
+                   $client.Close()
+               }
+           }
+       } finally { $listener.Stop(); }
+   }
    ```
 
-   Si en tu equipo el comando es `python3` o `py`, úsalo en lugar de `python`.
-3. Deja la terminal abierta y entra en [http://localhost:8000/](http://localhost:8000/). Escribe `localhost` en el navegador aunque la terminal muestre `127.0.0.1`, para que el sitio coincida con el autorizado en Google Cloud.
+   </details>
+3. Deja la terminal abierta. Se abrirá [http://localhost:8000/](http://localhost:8000/) en tu navegador predeterminado.
 
 Pulsa **Ctrl+C** en la terminal para detener el servidor.
 

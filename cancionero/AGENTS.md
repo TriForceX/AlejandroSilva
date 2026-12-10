@@ -11,7 +11,7 @@
 ## Diseño e integración
 
 - La versión publicada en el hosting usa `index.html`, `app.js`, `styles.css` y el `config.js` de esa instalación.
-- En VS Code, abre `cancionero.code-workspace` y usa la tarea **Iniciar servidor del Cancionero**. La tarea definida en el workspace usa Python para servir los archivos de la app y abre `http://localhost:8000/` en el navegador predeterminado.
+- En VS Code, abre `cancionero.code-workspace` y usa la tarea **Iniciar servidor local**. La tarea usa Windows PowerShell para servir los archivos de la app en la interfaz de loopback y abre `http://localhost:8000/` en el navegador predeterminado. El README incluye un comando autocontenido para arrancar el mismo servidor desde PowerShell.
 - El índice público consulta Google Drive API con una API key restringida y el ID de la carpeta que el usuario hizo pública. No requiere OAuth para leer. La edición sucede en Drive y sus permisos normales.
 - Mantén el filtro, búsqueda, orden alfabético y navegación de canciones en la misma pestaña con historial Atrás/Adelante.
 - Mantén la hoja a todo el ancho. El botón de edición abre el editor o visor de Drive en otra pestaña y muestra un modal que recarga la canción al aceptar.
