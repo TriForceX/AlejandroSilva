@@ -9,12 +9,12 @@
   const letterFilter = $('letterFilter');
   let indexScrollLeft = 0;
   let lastWheelPageAt = -Infinity;
+  let songRequest = 0;
   const state = {
     songs: [],
     letter: '',
     language: '',
     zoom: 1,
-    currentSong: null,
     docs: [],
     videos: [],
     videoVisible: true,
@@ -76,7 +76,7 @@
       });
       if (pageToken) p.set('pageToken', pageToken);
       p.set('key', cfg.driveApiKey);
-      const res = await fetch(`${api}?${p}`);
+      const res = await fetch(`${api}?${p}`, { cache: 'no-store' });
       if (!res.ok) {
         const e = await res.json().catch(() => ({}));
         throw new Error(e.error?.message || `Drive respondió ${res.status}.`);
@@ -198,6 +198,8 @@
     scrollSongPage(Math.sign(deltaY));
   }
   function renderIndex(scrollLeft = 0) {
+    songRequest++;
+    if ($('documentFrame').hasAttribute('src')) setDocument();
     showView('indexView');
     const q = state.query.trim().toLocaleLowerCase('es');
     let rows = state.songs.filter((s) => {
@@ -245,23 +247,36 @@
     el.onchange = () => onChange(files.find((f) => f.id === el.value));
   }
   function setDocument(file) {
-    const frame = $('documentFrame'),
-      empty = $('documentEmpty');
+    const previous = $('documentFrame');
+    const frame = previous.cloneNode(false);
+    const loading = $('documentLoading');
+    frame.removeAttribute('src');
+    frame.classList.add('hidden');
+    loading.classList.toggle('hidden', !file);
+    $('documentEmpty').classList.toggle('hidden', Boolean(file));
+    $('editFile').classList.toggle('hidden', !file);
+    $('enterFullscreen').disabled = !file;
     if (!file) {
-      frame.classList.add('hidden');
-      empty.classList.remove('hidden');
+      previous.replaceWith(frame);
       $('documentLabel').textContent = 'Sin documento';
-      $('editFile').classList.add('hidden');
-      $('enterFullscreen').disabled = true;
       return;
     }
-    frame.classList.remove('hidden');
-    empty.classList.add('hidden');
-    frame.src = previewUrl(file);
+
+    frame.addEventListener(
+      'load',
+      () => {
+        if (!frame.isConnected) return;
+        loading.classList.add('hidden');
+        frame.classList.remove('hidden');
+      },
+      { once: true }
+    );
+    const url = new URL(previewUrl(file));
+    url.searchParams.set('cancionero', Date.now());
+    frame.src = url.href;
+    previous.replaceWith(frame);
     $('documentLabel').textContent = file.name;
     $('editFile').href = editUrl(file);
-    $('editFile').classList.remove('hidden');
-    $('enterFullscreen').disabled = false;
     $('fullscreenFileName').textContent = file.name;
     $('fileMeta').textContent =
       file.mimeType?.includes('spreadsheet') || /\.xlsx?$/i.test(file.name)
@@ -274,19 +289,23 @@
     $('openVideo').href = file ? editUrl(file) : '#';
   }
   async function openSong(id) {
+    const request = ++songRequest;
+    const isCurrent = () =>
+      request === songRequest && new URLSearchParams(location.search).get('song') === id;
     setLoading('Abriendo la canción…');
     try {
       const song =
         state.songs.find((s) => s.id === id) ||
         (await fetch(
-          `${api}/${encodeURIComponent(id)}?fields=id,name,mimeType,webViewLink,parents&key=${encodeURIComponent(cfg.driveApiKey)}`
+          `${api}/${encodeURIComponent(id)}?fields=id,name,mimeType,webViewLink,parents&key=${encodeURIComponent(cfg.driveApiKey)}`,
+          { cache: 'no-store' }
         ).then(async (r) => {
           if (!r.ok) throw new Error('No se pudo encontrar esta canción.');
           return r.json();
         }));
-      state.currentSong = song;
+      if (!isCurrent()) return;
       const files = await driveList(`'${song.id}' in parents and trashed = false`);
-      if (new URLSearchParams(location.search).get('song') !== id) return;
+      if (!isCurrent()) return;
       state.docs = files
         .filter(isDoc)
         .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
@@ -307,8 +326,7 @@
       } else setVideoVisibility(false);
       showView('songView');
     } catch (e) {
-      if (new URLSearchParams(location.search).get('song') === id)
-        showError('No se pudo abrir la canción', e.message);
+      if (isCurrent()) showError('No se pudo abrir la canción', e.message);
     }
   }
   function setVideoVisibility(visible) {
@@ -373,21 +391,23 @@
   videoHandle.addEventListener('pointerup', saveVideoPosition);
   videoHandle.addEventListener('pointercancel', saveVideoPosition);
 
-  const fullscreenOverlay = $('fullscreenOverlay'),
-    fullscreenFrame = $('fullscreenFrame');
+  const fullscreenOverlay = $('fullscreenOverlay');
   let videoPlaceholder = null,
     fullscreenFallback = false;
   function setZoom(n) {
     state.zoom = Math.max(0.6, Math.min(1.6, Math.round(n * 10) / 10));
     $('documentFrame').style.zoom = state.zoom;
-    fullscreenFrame.style.zoom = state.zoom;
+    $('fullscreenFrame').style.zoom = state.zoom;
     $('zoomLabel').textContent = $('fullZoomLabel').textContent =
       `${Math.round(state.zoom * 100)}%`;
   }
   async function enterFullscreen() {
     if (!$('documentFrame').getAttribute('src')) return;
     $('fullscreenFileName').textContent = $('documentLabel').textContent;
-    fullscreenFrame.src = $('documentFrame').src;
+    const previous = $('fullscreenFrame');
+    const frame = previous.cloneNode(false);
+    frame.src = $('documentFrame').src;
+    previous.replaceWith(frame);
     setZoom(state.zoom);
     if (!videoPlaceholder) {
       videoPlaceholder = document.createComment('video-widget-home');
@@ -407,7 +427,7 @@
     fullscreenOverlay.classList.add('hidden');
     fullscreenOverlay.classList.remove('fullscreen-fallback');
     fullscreenFallback = false;
-    fullscreenFrame.removeAttribute('src');
+    $('fullscreenFrame').removeAttribute('src');
     if (videoPlaceholder?.parentNode)
       videoPlaceholder.parentNode.insertBefore(videoWidget, videoPlaceholder.nextSibling);
     videoPlaceholder?.remove();

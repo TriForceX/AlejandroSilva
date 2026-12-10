@@ -217,6 +217,10 @@
               </div>
             </div>
             <div id="documentArea" class="document-area">
+              <div id="documentLoading" class="document-empty hidden" role="status">
+                <span class="loader" aria-hidden="true"></span>
+                <strong>Cargando la vista previa…</strong>
+              </div>
               <div id="documentEmpty" class="document-empty hidden">
                 <span>♫</span>
                 <strong>Esta carpeta no tiene un documento</strong>
@@ -224,6 +228,7 @@
               </div>
               <iframe
                 id="documentFrame"
+                class="hidden"
                 title="Vista previa de la canción"
                 allow="autoplay"
               ></iframe>
