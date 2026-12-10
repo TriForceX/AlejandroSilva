@@ -163,7 +163,9 @@
   }
   function updateSongNavigation() {
     const maxScroll = songList.scrollWidth - songList.clientWidth;
-    $('songNavigation').classList.toggle('hidden', !horizontalSongList.matches || maxScroll <= 1);
+    const hasHorizontalOverflow = horizontalSongList.matches && maxScroll > 1;
+    songList.classList.toggle('has-horizontal-overflow', hasHorizontalOverflow);
+    $('songNavigation').classList.toggle('hidden', !hasHorizontalOverflow);
     $('previousSongs').disabled = songList.scrollLeft <= 1;
     $('nextSongs').disabled = songList.scrollLeft >= maxScroll - 1;
   }
@@ -183,15 +185,17 @@
     songList.scrollTo({ left: target * pageWidth });
   }
   function scrollSongsWithWheel(event) {
-    if (!horizontalSongList.matches || !event.cancelable || event.ctrlKey || event.shiftKey) return;
+    if (!songList.classList.contains('has-horizontal-overflow') || event.ctrlKey || event.shiftKey)
+      return;
 
     const { deltaX, deltaY, timeStamp } = event;
     if (Math.abs(deltaX) >= Math.abs(deltaY)) return;
+    if (event.cancelable) event.preventDefault();
+
     const maxScroll = songList.scrollWidth - songList.clientWidth;
     const remaining = deltaY > 0 ? maxScroll - songList.scrollLeft : songList.scrollLeft;
     if (remaining <= 1) return;
 
-    event.preventDefault();
     if (timeStamp - lastWheelPageAt < 125) return;
 
     lastWheelPageAt = timeStamp;

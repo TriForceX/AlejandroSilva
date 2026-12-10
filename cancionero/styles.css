@@ -837,7 +837,6 @@ button,a,select {
 }
 
 footer {
-  min-height: 58px;
   padding: 15px clamp(22px,6.2vw,100px);
   display: flex;
   justify-content: space-between;
@@ -1576,6 +1575,11 @@ main,
     align-items: start;
     justify-content: safe center;
     overflow-x: auto;
+  }
+
+  .song-list.has-horizontal-overflow {
+    overflow-y: hidden;
+    overscroll-behavior-y: contain;
   }
 
   .song-column > .song-row:last-child {
