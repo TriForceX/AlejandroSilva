@@ -3,11 +3,43 @@
   <head>
     <meta charset="utf-8" />
     <script>
+      // Document base path
       const pathname = location.pathname.replace(/\/$/, '');
       if (pathname) {
         const base = document.createElement('base');
         base.href = pathname + '/';
         document.head.prepend(base);
+      }
+      // Load assets cache
+      let scriptQueue = Promise.resolve();
+      function appLoadAssets(file) {
+        const url = new URL(file, document.baseURI);
+        if (url.pathname.endsWith('.css')) return appCreateAssets(url, true);
+        const script = scriptQueue.then(() => appCreateAssets(url, false));
+        scriptQueue = script.catch((error) => console.warn(`Cannot load ${file}.`, error));
+        return script;
+      }
+      async function appCreateAssets(url, css) {
+        const pending = css ? document.head.appendChild(document.createElement('style')) : null;
+        if (pending) pending.textContent = 'body { visibility: hidden; }';
+        const showPage = () => pending?.remove();
+        const timeout = pending ? setTimeout(showPage, 3000) : undefined;
+        try {
+          const res = await fetch(url, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(3000) });
+          const modified = Date.parse(res.headers.get('Last-Modified'));
+          if (res.ok && Number.isFinite(modified)) url.searchParams.set('v', Math.floor(modified / 1000));
+        } catch {}
+        const tag = document.createElement(css ? 'link' : 'script');
+        if (css) tag.rel = 'stylesheet';
+        tag[css ? 'href' : 'src'] = url.href;
+        return new Promise((resolve, reject) => {
+          tag.onload = resolve;
+          tag.onerror = reject;
+          (css ? document.head : document.body).append(tag);
+        }).finally(() => {
+          clearTimeout(timeout);
+          showPage();
+        });
       }
     </script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -28,7 +60,8 @@
       type="image/svg+xml"
       href="https://raw.githubusercontent.com/google/material-design-icons/master/symbols/web/music_note/materialsymbolsrounded/music_note_24px.svg"
     />
-    <link rel="stylesheet" href="styles.css" />
+    <!-- <link rel="stylesheet" href="styles.css" /> -->
+    <script>appLoadAssets("styles.css");</script>
   </head>
   <body>
     <header class="topbar">
@@ -368,7 +401,9 @@
         <button id="confirmEditReload" class="button button-dark">Aceptar y actualizar</button>
       </div>
     </div>
-    <script src="config.js"></script>
-    <script src="app.js"></script>
+    <!-- <script src="config.js"></script> -->
+    <script>appLoadAssets("config.js");</script>
+    <!-- <script src="app.js"></script> -->
+    <script>appLoadAssets("app.js");</script>
   </body>
 </html>
