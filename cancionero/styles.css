@@ -123,8 +123,14 @@ button,a,select {
   background: var(--green);
 }
 
+.button-accent,
+.button-fullscreen,
+.button-video {
+  padding: 8px 13px;
+  border: 1px solid transparent;
+}
+
 .button-accent {
-  padding: 9px 14px;
   background: var(--lime);
   color: #183421;
 }
@@ -659,12 +665,14 @@ button,a,select {
   background: #f2f3ef;
 }
 
-.document-area iframe {
+.document-area iframe,
+.fullscreen-document iframe {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
   background: #fff;
+  zoom: var(--document-zoom, 1);
 }
 
 .document-empty {
@@ -696,11 +704,6 @@ button,a,select {
   line-height: 1.6;
 }
 
-.video-card {
-  position: sticky;
-  top: 20px;
-}
-
 .video-heading {
   min-height: 58px;
   padding: 8px 12px;
@@ -723,12 +726,15 @@ button,a,select {
 .video-heading>div {
   display: flex;
   flex: 1;
+  min-width: 0;
   flex-direction: column;
   gap: 3px;
 }
 
 .video-heading strong {
+  color: var(--ink);
   font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 .video-heading small {
@@ -746,14 +752,20 @@ button,a,select {
 
 .video-screen {
   aspect-ratio: 16/9;
+  max-height: max(48px, calc(100dvh - 2 * var(--video-inset) - 112px));
   background: #111;
 }
 
-.video-screen iframe {
+.video-screen iframe,
+.video-screen video {
   display: block;
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+.video-screen video {
+  object-fit: contain;
 }
 
 .video-open {
@@ -768,27 +780,6 @@ button,a,select {
 
 .video-open:hover {
   color: #1b4a2a;
-}
-
-.video-minimized {
-  display: none;
-}
-
-.video-launcher {
-  position: fixed;
-  z-index: 10;
-  right: 22px;
-  bottom: 22px;
-}
-
-.video-launcher .button {
-  box-shadow: 0 6px 24px #172d1c35;
-}
-
-.song-footer {
-  padding: 19px 1px;
-  color: #939b92;
-  font-size: 12px;
 }
 
 .video-open .material-icon {
@@ -898,11 +889,6 @@ footer {
     grid-template-columns: 1fr;
   }
 
-  .video-card {
-    position: relative;
-    top: auto;
-  }
-
   .document-toolbar {
     padding: 8px;
     gap: 5px;
@@ -937,11 +923,6 @@ footer {
     min-height: 370px;
   }
 
-  .video-launcher {
-    right: 14px;
-    bottom: 14px;
-  }
-
   footer {
     flex-direction: column;
     gap: 4px;
@@ -971,45 +952,25 @@ footer {
   background: #eaf0e2;
 }
 
+.button-video {
+  border: 1px solid #b92727;
+  background: #c52e2b;
+  color: #fff;
+}
+
+.button-video:hover {
+  background: #aa2421;
+}
+
 .video-widget {
+  --video-inset: 22px;
   position: fixed;
   z-index: 120;
-  width: min(350px,calc(100vw - 28px));
-  right: 22px;
-  bottom: 22px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: flex-end;
-}
-
-.video-card {
-  position: absolute;
-  right: 0;
-  bottom: 49px;
-  top: auto;
-  width: 100%;
-  max-height: min(72vh,560px);
+  width: min(440px, calc(100vw - 2 * var(--video-inset)));
+  right: var(--video-inset);
+  bottom: var(--video-inset);
+  max-height: min(560px, calc(100dvh - 2 * var(--video-inset)));
   overflow: auto;
-  z-index: 1;
-}
-
-.video-trigger {
-  min-width: 82px;
-  padding: 11px 17px;
-  border: 1px solid #b92727;
-  border-radius: 22px;
-  background: #d93b35;
-  color: #fff;
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: .1em;
-  box-shadow: 0 7px 24px #38120f35;
-  cursor: pointer;
-}
-
-.video-trigger:hover {
-  background: #c52e2b;
-  transform: translateY(-1px);
 }
 
 .video-heading {
@@ -1097,15 +1058,6 @@ footer {
   background: #222;
 }
 
-.fullscreen-document iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  min-height: 100%;
-  border: 0;
-  background: #fff;
-}
-
 .fullscreen-controls .icon-button {
   background: #252d26;
   border-color: #465047;
@@ -1116,10 +1068,6 @@ footer {
   background: #2a342b;
   border-color: #53614f;
   color: #f4f6f1;
-}
-
-.fullscreen-controls .button-dark {
-  background: #d93b35;
 }
 
 .fullscreen-fallback {
@@ -1197,8 +1145,7 @@ footer {
   }
 
   .video-widget {
-    right: 14px;
-    bottom: 14px;
+    --video-inset: 14px;
   }
 
   .fullscreen-toolbar {
@@ -1210,6 +1157,7 @@ footer {
 
   .fullscreen-controls {
     width: 100%;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 5px;
   }
@@ -1228,6 +1176,12 @@ footer {
 
   .fullscreen-document {
     height: calc(100% - 1px);
+  }
+}
+
+@media (max-width: 400px) {
+  #enterFullscreen span:not(.material-icon) {
+    display: none;
   }
 }
 

@@ -17,7 +17,7 @@
     zoom: 1,
     docs: [],
     videos: [],
-    videoVisible: true,
+    videoVisible: false,
     sort: 'asc',
     query: ''
   };
@@ -204,6 +204,7 @@
   function renderIndex(scrollLeft = 0) {
     songRequest++;
     if ($('documentFrame').hasAttribute('src')) setDocument();
+    if (state.videoVisible) setVideoVisibility(false);
     showView('indexView');
     const q = state.query.trim().toLocaleLowerCase('es');
     let rows = state.songs.filter((s) => {
@@ -283,14 +284,38 @@
     $('fullscreenFileName').textContent = file.name;
   }
   function setVideo(file) {
-    if (file) $('videoFrame').src = previewUrl(file);
-    else $('videoFrame').removeAttribute('src');
+    const player = $('videoPlayer');
+    const frame = $('videoFrame');
+    player.onerror = null;
+    player.pause();
+    frame.removeAttribute('src');
+    frame.classList.add('hidden');
+    $('videoTitle').textContent = file?.name ?? 'Video';
     $('openVideo').href = file ? editUrl(file) : '#';
+
+    if (!file) {
+      player.removeAttribute('src');
+      player.load();
+      return;
+    }
+
+    keepVideoInViewport();
+    player.classList.remove('hidden');
+    player.onerror = () => {
+      player.classList.add('hidden');
+      frame.src = previewUrl(file);
+      frame.classList.remove('hidden');
+    };
+    const url = new URL(`${api}/${encodeURIComponent(file.id)}`);
+    url.search = new URLSearchParams({ alt: 'media', key: cfg.driveApiKey });
+    player.src = url.href;
+    player.play().catch(() => {});
   }
   async function openSong(id) {
     const request = ++songRequest;
     const isCurrent = () =>
       request === songRequest && new URLSearchParams(location.search).get('song') === id;
+    if (state.videoVisible) setVideoVisibility(false);
     setLoading('Abriendo la canción…');
     try {
       const songIndex = state.songs.findIndex((s) => s.id === id);
@@ -317,13 +342,7 @@
       setChooser($('fileChooser'), state.docs, setDocument);
       setDocument(state.docs[0]);
       setChooser($('videoChooser'), state.videos, setVideo);
-      const hasVideo = state.videos.length > 0;
-      $('videoWidget').classList.toggle('hidden', !hasVideo);
-      if (hasVideo) {
-        setVideo(state.videos[0]);
-        setVideoVisibility(false);
-        restoreVideoPosition();
-      } else setVideoVisibility(false);
+      videoButtons.forEach((button) => button.classList.toggle('hidden', !state.videos.length));
       showView('songView');
     } catch (e) {
       if (isCurrent()) showError('No se pudo abrir la canción', e.message);
@@ -331,51 +350,44 @@
   }
   function setVideoVisibility(visible) {
     state.videoVisible = visible;
-    $('videoCard').classList.toggle('hidden', !visible);
-    $('showVideo').setAttribute('aria-expanded', String(visible));
-    if (!visible) $('videoFrame').removeAttribute('src');
-    else if (state.videos.length && !$('videoFrame').getAttribute('src'))
+    videoWidget.classList.toggle('hidden', !visible);
+    videoButtons.forEach((button) => button.setAttribute('aria-expanded', String(visible)));
+    if (visible) {
+      restoreVideoPosition();
       setVideo(state.videos.find((f) => f.id === $('videoChooser').value) || state.videos[0]);
+    } else setVideo();
+  }
+  function positionVideo(left, top) {
+    videoWidget.style.right = 'auto';
+    videoWidget.style.bottom = 'auto';
+    videoWidget.style.left = `${Math.max(8, Math.min(innerWidth - videoWidget.offsetWidth - 8, left))}px`;
+    videoWidget.style.top = `${Math.max(8, Math.min(innerHeight - videoWidget.offsetHeight - 8, top))}px`;
+  }
+  function keepVideoInViewport() {
+    if (!videoWidget.style.top || !videoWidget.offsetWidth) return;
+    const { left, top } = videoWidget.getBoundingClientRect();
+    positionVideo(left, top);
   }
   function restoreVideoPosition() {
     try {
       const pos = JSON.parse(localStorage.getItem('cancionero-video-position') || 'null');
-      if (Number.isFinite(pos?.left) && Number.isFinite(pos?.top)) {
-        const widget = $('videoWidget');
-        widget.style.right = 'auto';
-        widget.style.bottom = 'auto';
-        widget.style.left = `${Math.max(8, Math.min(innerWidth - widget.offsetWidth - 8, pos.left))}px`;
-        widget.style.top = `${Math.max(8, Math.min(innerHeight - widget.offsetHeight - 8, pos.top))}px`;
-      }
+      if (Number.isFinite(pos?.left) && Number.isFinite(pos?.top)) positionVideo(pos.left, pos.top);
     } catch {}
   }
   const videoHandle = $('videoDragHandle'),
-    videoWidget = $('videoWidget');
+    videoWidget = $('videoWidget'),
+    videoButtons = document.querySelectorAll('[aria-controls="videoWidget"]');
   let videoDrag = null;
   videoHandle.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button, select, a')) return;
     const rect = videoWidget.getBoundingClientRect();
     videoDrag = { offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top };
-    videoWidget.style.right = 'auto';
-    videoWidget.style.bottom = 'auto';
     videoHandle.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
   videoHandle.addEventListener('pointermove', (e) => {
     if (!videoDrag) return;
-    const left = Math.max(
-      8,
-      Math.min(innerWidth - videoWidget.offsetWidth - 8, e.clientX - videoDrag.offsetX)
-    );
-    const highest = $('videoCard').classList.contains('hidden')
-      ? 8
-      : Math.max(8, $('videoCard').offsetHeight + 8);
-    const top = Math.max(
-      highest,
-      Math.min(innerHeight - videoWidget.offsetHeight - 8, e.clientY - videoDrag.offsetY)
-    );
-    videoWidget.style.left = `${left}px`;
-    videoWidget.style.top = `${top}px`;
+    positionVideo(e.clientX - videoDrag.offsetX, e.clientY - videoDrag.offsetY);
   });
   const saveVideoPosition = () => {
     if (!videoDrag) return;
@@ -390,14 +402,15 @@
   };
   videoHandle.addEventListener('pointerup', saveVideoPosition);
   videoHandle.addEventListener('pointercancel', saveVideoPosition);
+  window.addEventListener('resize', keepVideoInViewport);
 
   const fullscreenOverlay = $('fullscreenOverlay');
   let videoPlaceholder = null,
     fullscreenFallback = false;
   function setZoom(n) {
     state.zoom = Math.max(0.6, Math.min(1.6, Math.round(n * 10) / 10));
-    $('documentFrame').style.zoom = state.zoom;
-    $('fullscreenFrame').style.zoom = state.zoom;
+    for (const id of ['documentFrame', 'fullscreenFrame'])
+      $(id).style.setProperty('--document-zoom', state.zoom);
     $('zoomLabel').textContent = $('fullZoomLabel').textContent =
       `${Math.round(state.zoom * 100)}%`;
   }
@@ -543,9 +556,7 @@
   $('zoomIn').addEventListener('click', () => setZoom(state.zoom + 0.1));
   $('zoomOut').addEventListener('click', () => setZoom(state.zoom - 0.1));
   $('closeVideo').addEventListener('click', () => setVideoVisibility(false));
-  $('showVideo').addEventListener('click', () =>
-    setVideoVisibility($('videoCard').classList.contains('hidden'))
-  );
+  videoButtons.forEach((button) => button.addEventListener('click', () => setVideoVisibility(!state.videoVisible)));
   $('backToIndex').addEventListener('click', () => {
     if (history.state?.view === 'song' && history.state.fromIndex) {
       history.back();
