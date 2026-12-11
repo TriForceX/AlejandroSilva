@@ -25,7 +25,7 @@
   const driveDownloadApi = 'https://www.googleapis.com/download/drive/v3/files';
   const wordPreview = $('wordPreview');
   const wordPages = $('wordPages');
-  const wordControls = $('wordControls');
+  const wordControls = $('wordControls') ?? wordPreview?.querySelector('.word-controls');
   const wideWordPreview = matchMedia('(min-width: 721px)');
   let documentRequest;
   let wordScale = 1;
@@ -301,7 +301,7 @@
     });
   }
   function paginateWordPreview() {
-    const wrapper = wordPages.querySelector('.song-docx-wrapper');
+    const wrapper = wordPages?.querySelector('.song-docx-wrapper');
     if (wrapper?.childElementCount !== 1) return;
     let page = wrapper.firstElementChild;
     const articles = page.querySelectorAll(':scope > article');
@@ -336,7 +336,7 @@
     blocks.forEach(placeBlock);
   }
   function layoutWordPages() {
-    const wrapper = wordPages.querySelector('.song-docx-wrapper');
+    const wrapper = wordPages?.querySelector('.song-docx-wrapper');
     if (!wrapper || !wordPages.clientWidth || !wordPages.clientHeight) return;
     wordPages.style.setProperty('--word-columns', wideWordPreview.matches && wrapper.childElementCount > 1 ? 2 : 1);
     if (wordFit === 'width') {
@@ -381,13 +381,13 @@
   function setDocument(file) {
     documentRequest?.abort();
     documentRequest = file ? new AbortController() : null;
-    wordPreview.classList.add('hidden');
-    wordControls.classList.add('hidden');
-    wordPages.replaceChildren();
+    wordPreview?.classList.add('hidden');
+    wordControls?.classList.add('hidden');
+    wordPages?.replaceChildren();
     $('documentLoading').classList.toggle('hidden', !file);
     $('documentEmpty').classList.toggle('hidden', Boolean(file));
     $('editFile').classList.toggle('hidden', !file);
-    const useWordViewer = file && isDocx(file);
+    const useWordViewer = file && wordPreview && wordPages && wordControls && isDocx(file);
     $('enterFullscreen').disabled = !file || Boolean(useWordViewer);
     setDrivePreview(useWordViewer ? null : file);
     if (!file) {
@@ -402,27 +402,53 @@
   function setVideo(file) {
     const player = $('videoPlayer');
     const frame = $('videoFrame');
-    player.onerror = null;
-    player.pause();
-    frame.removeAttribute('src');
-    frame.classList.add('hidden');
-    $('videoTitle').textContent = file?.name ?? 'Video';
+    const status = $('videoStatus');
+    clearTimeout(videoLoadTimeout);
+    frame?.removeAttribute('src');
+    frame?.classList.add('hidden');
+    status?.classList.add('hidden');
+    const title = $('videoTitle');
+    if (title) title.textContent = file?.name ?? 'Video';
     $('openVideo').href = file ? editUrl(file) : '#';
 
-    if (!file) {
-      player.removeAttribute('src');
-      player.load();
+    function showDriveVideo() {
+      clearTimeout(videoLoadTimeout);
+      status?.classList.add('hidden');
+      if (player) {
+        player.onerror = null;
+        player.oncanplay = null;
+        player.pause();
+        player.removeAttribute('src');
+        player.load();
+        player.classList.add('hidden');
+      }
+      if (file && frame) {
+        frame.src = previewUrl(file);
+        frame.classList.remove('hidden');
+      }
+    }
+    if (!file || !player) {
+      showDriveVideo();
       return;
     }
 
+    player.onerror = null;
+    player.oncanplay = null;
+    player.pause();
+    if (player.hasAttribute('src')) {
+      player.removeAttribute('src');
+      player.load();
+    }
     keepVideoInViewport();
     player.classList.remove('hidden');
-    player.onerror = () => {
-      player.classList.add('hidden');
-      frame.src = previewUrl(file);
-      frame.classList.remove('hidden');
+    status?.classList.remove('hidden');
+    player.onerror = showDriveVideo;
+    player.oncanplay = () => {
+      clearTimeout(videoLoadTimeout);
+      status?.classList.add('hidden');
     };
-    player.src = driveMediaUrl(file);
+    videoLoadTimeout = setTimeout(showDriveVideo, 15000);
+    player.src = driveMediaUrl(file, driveDownloadApi);
     player.play().catch(() => {});
   }
   async function openSong(id) {
@@ -457,6 +483,7 @@
       setChooser($('fileChooser'), state.docs, setDocument);
       setDocument(state.docs[0]);
       setChooser($('videoChooser'), state.videos, setVideo);
+      if (videoPanel !== videoWidget) videoWidget.classList.toggle('hidden', !state.videos.length);
       videoButtons.forEach((button) => button.classList.toggle('hidden', !state.videos.length));
       showView('songView');
     } catch (e) {
@@ -465,7 +492,7 @@
   }
   function setVideoVisibility(visible) {
     state.videoVisible = visible;
-    videoWidget.classList.toggle('hidden', !visible);
+    videoPanel.classList.toggle('hidden', !visible);
     videoButtons.forEach((button) => button.setAttribute('aria-expanded', String(visible)));
     if (visible) {
       setVideoMinimized(false);
@@ -474,6 +501,7 @@
     } else setVideo();
   }
   function setVideoMinimized(minimized) {
+    if (!videoContent || !videoSizeButton) return;
     const label = minimized ? 'Maximizar video' : 'Minimizar video';
     videoContent.classList.toggle('hidden', minimized);
     videoSizeButton.title = label;
@@ -500,11 +528,14 @@
   }
   const videoHandle = $('videoDragHandle'),
     videoWidget = $('videoWidget'),
+    videoPanel = $('videoCard') ?? videoWidget,
     videoContent = $('videoContent'),
     videoSizeButton = $('toggleVideoSize'),
-    videoButtons = document.querySelectorAll('[aria-controls="videoWidget"]');
+    videoButtons = [$('showVideo'), $('showFullscreenVideo')].filter(Boolean);
+  let videoLoadTimeout;
   let videoDrag = null;
-  videoSizeButton.addEventListener('click', () => {
+  videoSizeButton?.addEventListener('click', () => {
+    if (!videoContent) return;
     const { left, top } = videoWidget.getBoundingClientRect();
     setVideoMinimized(!videoContent.classList.contains('hidden'));
     positionVideo(left, top);
@@ -541,12 +572,12 @@
   function moveWordPreview(container, toolbar) {
     const { scrollLeft, scrollTop } = wordPages;
     container.append(wordPreview);
-    toolbar.prepend(wordControls);
+    toolbar?.prepend(wordControls);
     layoutWordPages();
     wordPages.scrollTo(scrollLeft, scrollTop);
   }
   async function enterFullscreen() {
-    const showingWord = !wordPreview.classList.contains('hidden');
+    const showingWord = wordPreview && !wordPreview.classList.contains('hidden');
     if (!showingWord && !$('documentFrame').getAttribute('src')) return;
     $('fullscreenFileName').textContent = $('documentLabel').textContent;
     const previous = $('fullscreenFrame');
@@ -563,7 +594,7 @@
     }
     fullscreenOverlay.append(videoWidget);
     fullscreenOverlay.classList.remove('hidden');
-    if (showingWord) moveWordPreview($('fullscreenDocument'), $('fullscreenControls'));
+    if (showingWord) moveWordPreview($('fullscreenDocument'), document.querySelector('.fullscreen-controls'));
     try {
       if (!fullscreenOverlay.requestFullscreen) throw new Error('Pantalla completa no disponible');
       await fullscreenOverlay.requestFullscreen();
@@ -573,8 +604,8 @@
     }
   }
   function finishFullscreen() {
-    if (wordPreview.parentElement === $('fullscreenDocument'))
-      moveWordPreview($('documentArea'), $('documentActions'));
+    if (wordPreview?.parentElement === $('fullscreenDocument'))
+      moveWordPreview($('documentArea'), document.querySelector('.document-actions'));
     fullscreenOverlay.classList.add('hidden');
     fullscreenOverlay.classList.remove('fullscreen-fallback');
     fullscreenFallback = false;
@@ -604,16 +635,16 @@
   $('enterFullscreen').addEventListener('click', enterFullscreen);
   $('exitFullscreen').addEventListener('click', exitFullscreen);
   for (const [id, factor] of [['wordZoomIn', 1.1], ['wordZoomOut', 1 / 1.1]])
-    $(id).addEventListener('click', () => {
+    $(id)?.addEventListener('click', () => {
       wordFit = null;
       setWordZoom(wordScale * factor);
     });
   for (const [id, fit] of [['wordFitWidth', 'width'], ['wordFitHeight', 'height']])
-    $(id).addEventListener('click', () => {
+    $(id)?.addEventListener('click', () => {
       wordFit = fit;
       layoutWordPages();
     });
-  new ResizeObserver(layoutWordPages).observe(wordPages);
+  if (wordPages) new ResizeObserver(layoutWordPages).observe(wordPages);
   wideWordPreview.addEventListener('change', layoutWordPages);
   $('editFile').addEventListener('click', () => {
     $('editModal').classList.remove('hidden');
