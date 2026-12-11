@@ -827,6 +827,15 @@
     state.language = e.target.value;
     renderIndex();
   });
+  const filterToolbar = $('searchInput').closest('.toolbar');
+  const filterHeader = filterToolbar.parentElement;
+  const indexHeader = filterToolbar.closest('.hero');
+  const placeFilterToolbar = () => {
+    if (horizontalSongList.matches) filterHeader.insertBefore(filterToolbar, $('alphabet'));
+    else indexHeader.after(filterToolbar);
+  };
+  horizontalSongList.addEventListener('change', placeFilterToolbar);
+  placeFilterToolbar();
   if (typeof HTMLElement.prototype.showPopover === 'function') {
     const desktop = matchMedia('(min-width: 721px) and (hover: hover) and (pointer: fine)');
     for (const id of ['songLanguage', 'sortOrder']) {

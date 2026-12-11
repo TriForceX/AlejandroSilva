@@ -1475,12 +1475,17 @@ main,
 @media (max-width: 720px) {
   .index-view {
     --filter-gutter: clamp(12px, 4vw, 24px);
+    display: block;
   }
 
-  /* La barra se queda fija durante todo el índice, más allá del encabezado. */
   .hero,
   .library-controls {
-    display: contents;
+    display: block;
+  }
+
+  .hero {
+    padding: 0;
+    border-bottom: 0;
   }
 
   .alphabet,
@@ -1491,16 +1496,15 @@ main,
   .hero-intro,
   .library-heading,
   .toolbar {
-    background: #eff1e9;
     padding-inline: var(--filter-gutter);
   }
 
   .hero-intro {
-    padding-block: 26px 18px;
-    padding-bottom: 0px;
+    position: static;
+    padding-block: 26px 0;
   }
 
-  .hero-intro .hero-copy,
+  .hero-intro > :not(.hero-art),
   .library-heading > * {
     position: relative;
     z-index: 1;
@@ -1539,11 +1543,15 @@ main,
     padding-inline: 8px;
   }
 
-  .toolbar {
+  .index-view > .toolbar {
     position: sticky;
     top: 0;
     z-index: 5;
+  }
+
+  .toolbar {
     display: grid;
+    background: #eff1e9;
     grid-template-columns: minmax(0, 1.16fr) repeat(2, minmax(0, 1fr));
     gap: 6px;
     padding-block: 10px;
