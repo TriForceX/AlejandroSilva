@@ -98,9 +98,7 @@
             <p class="hero-copy">Canciones listas para leer y tocar.</p>
             <div class="hero-art" aria-hidden="true">
               <div class="hero-record">
-                <span class="record record-back"></span>
-                <span class="record record-front"><i></i></span>
-                <span class="material-icon art-note">music_note</span>
+                <img src="assets/icons/hero-record.svg" width="310" height="310" alt="" />
               </div>
             </div>
           </div>
@@ -148,7 +146,7 @@
                 </button>
               </div>
               <label class="sort-wrap language-filter">
-                <span>Idioma</span>
+                <span>Idioma:</span>
                 <select id="songLanguage">
                   <option value="">Todas</option>
                   <option value="es">Español</option>
@@ -157,7 +155,7 @@
                 <span class="material-icon select-arrow" aria-hidden="true">expand_more</span>
               </label>
               <label class="sort-wrap">
-                <span>Orden</span>
+                <span>Orden:</span>
                 <select id="sortOrder">
                   <option value="asc">A–Z</option>
                   <option value="desc">Z–A</option>
@@ -232,9 +230,7 @@
           <div id="songPosition" class="file-meta">Canción</div>
           <div class="hero-art" aria-hidden="true">
             <div class="hero-record">
-              <span class="record record-back"></span>
-              <span class="record record-front"><i></i></span>
-              <span class="material-icon art-note">music_note</span>
+              <img src="assets/icons/hero-record.svg" width="310" height="310" alt="" />
             </div>
           </div>
         </div>
@@ -318,6 +314,7 @@
                 class="hidden"
                 title="Vista previa de la canción"
                 allow="autoplay"
+                sandbox="allow-scripts allow-same-origin"
               ></iframe>
             </div>
           </article>
@@ -403,6 +400,7 @@
               id="fullscreenFrame"
               title="Documento en pantalla completa"
               allow="autoplay"
+              sandbox="allow-scripts allow-same-origin"
             ></iframe>
           </div>
         </section>

@@ -7,6 +7,7 @@
   const songsPerColumn = 6;
   const letters = ['#', ...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'];
   const letterFilter = $('letterFilter');
+  const desktopFilterUpdates = [];
   let indexScrollLeft = 0;
   let lastWheelPageAt = -Infinity;
   let songRequest = 0;
@@ -215,11 +216,120 @@
     lastWheelPageAt = timeStamp;
     scrollSongPage(Math.sign(deltaY));
   }
+  function addDesktopFilter(select, desktop) {
+    const nativeFilter = select.closest('label');
+    const label = nativeFilter.querySelector('span').cloneNode(true);
+    const value = document.createElement('span');
+    value.className = 'filter-trigger-value';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'sort-wrap filter-trigger';
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.append(label, value, nativeFilter.querySelector('.select-arrow').cloneNode(true));
+
+    const menu = document.createElement('div');
+    menu.id = `${select.id}Menu`;
+    menu.className = 'filter-menu';
+    menu.popover = 'auto';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', label.textContent);
+    trigger.setAttribute('popovertarget', menu.id);
+
+    const items = Array.from(select.options, (option) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.tabIndex = -1;
+      item.textContent = option.label;
+      item.setAttribute('role', 'menuitemradio');
+      item.addEventListener('click', () => {
+        menu.hidePopover();
+        trigger.focus();
+        if (select.value === option.value) return;
+        select.value = option.value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      menu.append(item);
+      return item;
+    });
+    nativeFilter.after(trigger, menu);
+
+    const syncValue = () => {
+      value.textContent = select.selectedOptions[0].label;
+      trigger.setAttribute('aria-label', `${label.textContent} ${value.textContent}`);
+      items.forEach((item, index) => {
+        item.setAttribute('aria-checked', String(index === select.selectedIndex));
+      });
+    };
+    const closeMenu = () => {
+      if (menu.matches(':popover-open')) menu.hidePopover();
+    };
+    const updateMode = () => {
+      closeMenu();
+      nativeFilter.classList.toggle('hidden', desktop.matches);
+      trigger.classList.toggle('hidden', !desktop.matches);
+    };
+
+    const positionMenu = () => {
+      const { left, top, bottom, width } = trigger.getBoundingClientRect();
+      const menuWidth = Math.max(100, width);
+      const below = window.innerHeight - bottom;
+      const opensUp = below < items.length * 30 + 18 && top > below;
+      menu.style.left = `${Math.min(left, document.documentElement.clientWidth - menuWidth - 4)}px`;
+      menu.style.width = `${menuWidth}px`;
+      menu.style.top = opensUp ? 'auto' : `${bottom + 4}px`;
+      menu.style.bottom = opensUp ? `${window.innerHeight - top + 4}px` : 'auto';
+      menu.style.maxHeight = `${Math.max(0, (opensUp ? top : below) - 8)}px`;
+    };
+    menu.addEventListener('beforetoggle', (event) => {
+      const open = event.newState === 'open';
+      trigger.setAttribute('aria-expanded', String(open));
+      if (open) positionMenu();
+    });
+    menu.addEventListener('toggle', (event) => {
+      if (event.newState !== 'open') return;
+      items[select.selectedIndex].focus({ preventScroll: true });
+      document.fonts.ready.then(() => {
+        if (menu.matches(':popover-open')) positionMenu();
+      });
+    });
+    menu.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget;
+      if (next && next !== trigger && !menu.contains(next)) closeMenu();
+    });
+    trigger.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      if (!menu.matches(':popover-open')) trigger.click();
+    });
+    menu.addEventListener('keydown', (event) => {
+      const current = items.indexOf(document.activeElement);
+      const last = items.length - 1;
+      const navigation = {
+        ArrowDown: current === last ? 0 : current + 1,
+        ArrowUp: current <= 0 ? last : current - 1,
+        Home: 0,
+        End: last
+      };
+      if (!Object.hasOwn(navigation, event.key)) return;
+      event.preventDefault();
+      items[navigation[event.key]].focus();
+    });
+
+    desktop.addEventListener('change', updateMode);
+    window.addEventListener('scroll', closeMenu);
+    window.addEventListener('resize', closeMenu);
+    syncValue();
+    updateMode();
+    return syncValue;
+  }
+
   function renderIndex(scrollLeft = 0) {
     songRequest++;
     if (documentRequest) setDocument();
     if (state.videoVisible) setVideoVisibility(false);
     showView('indexView');
+    desktopFilterUpdates.forEach((syncValue) => syncValue());
     const q = state.query.trim().toLocaleLowerCase('es');
     let rows = state.songs.filter((s) => {
       if (state.language && s.language !== state.language) return false;
@@ -671,7 +781,10 @@
       return;
 
     const focused = document.activeElement;
-    if (focused?.matches('input, select, textarea') || focused?.isContentEditable) return;
+    if (
+      focused?.matches('input, select, textarea, .filter-trigger, .filter-menu button') ||
+      focused?.isContentEditable
+    ) return;
 
     const button = $(event.key === 'ArrowLeft' ? 'previousSongs' : 'nextSongs');
     if (button.disabled) return;
@@ -714,6 +827,12 @@
     state.language = e.target.value;
     renderIndex();
   });
+  if (typeof HTMLElement.prototype.showPopover === 'function') {
+    const desktop = matchMedia('(min-width: 721px) and (hover: hover) and (pointer: fine)');
+    for (const id of ['songLanguage', 'sortOrder']) {
+      desktopFilterUpdates.push(addDesktopFilter($(id), desktop));
+    }
+  }
   letterFilter.insertAdjacentHTML(
     'beforeend',
     letters.map((letter) => `<option value="${letter}">${letter}</option>`).join('')
