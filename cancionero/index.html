@@ -53,7 +53,7 @@
       rel="stylesheet"
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&amp;icon_names=add,arrow_back,arrow_forward,arrow_outward,close,delete,description,expand_more,fullscreen,fullscreen_exit,height,music_note,open_in_new,play_arrow,refresh,remove,search&amp;display=block"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&amp;icon_names=add,arrow_back,arrow_forward,arrow_outward,close,description,expand_more,fullscreen,fullscreen_exit,height,home,music_note,open_in_new,play_arrow,refresh,remove,search&amp;display=block"
       rel="stylesheet"
     />
     <!-- <link rel="stylesheet" href="styles.css" /> -->
@@ -77,7 +77,20 @@
       </output>
     </header>
     <main>
-      <section id="setupNotice" class="notice hidden"></section>
+      <section id="setupNotice" class="notice hidden">
+        <div class="notice-message" role="status"></div>
+        <button class="icon-button notice-close" type="button" title="Cerrar aviso" aria-label="Cerrar aviso">
+          <span class="material-icon" aria-hidden="true">close</span>
+        </button>
+      </section>
+      <section id="documentFormatNotice" class="notice hidden">
+        <div class="notice-message" role="status">
+          Este archivo no es un documento Word en formato <code>.docx</code>. Se abrirá en el visor general de Drive, que ofrece menos controles de lectura.
+        </div>
+        <button class="icon-button notice-close" type="button" title="Cerrar aviso" aria-label="Cerrar aviso">
+          <span class="material-icon" aria-hidden="true">close</span>
+        </button>
+      </section>
       <section id="loadingView" class="loading-view">
         <span class="loader"></span>
         <span id="loadingText">Preparando tu cancionero…</span>
@@ -87,14 +100,14 @@
           <div class="hero-intro">
             <div class="eyebrow">
               <span class="live-dot"></span>
-              TU COLECCIÓN, EN UN SOLO LUGAR
+              TU RINCÓN CREATIVO
             </div>
             <h1>
               Que empiece
               <br />
               <em>la música.</em>
             </h1>
-            <p class="hero-copy">Tus canciones listas para leer y tocar.</p>
+            <p class="hero-copy">Canciones listas para leer y tocar.</p>
             <div class="hero-art" aria-hidden="true">
               <div class="hero-record">
                 <span class="record record-back"></span>
@@ -140,10 +153,10 @@
                   id="clearFilters"
                   class="clear-search"
                   type="button"
-                  aria-label="Limpiar filtros"
-                  title="Limpiar filtros"
+                  aria-label="Reiniciar filtros"
+                  title="Reiniciar filtros"
                 >
-                  <span class="material-icon trash-icon" aria-hidden="true">delete</span>
+                  <span class="material-icon" aria-hidden="true">home</span>
                 </button>
               </div>
               <label class="sort-wrap language-filter">

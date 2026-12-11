@@ -4,7 +4,7 @@ Aplicación web que muestra las canciones de una carpeta pública de Google Driv
 
 El total de canciones aparece en la barra superior. La búsqueda y los filtros están en el encabezado. En escritorio, el índice muestra hasta seis canciones por columna. Si hay más columnas, usa los botones **Anterior** y **Siguiente** o las teclas ← y → para pasar de página. La rueda del ratón sobre la lista hace los mismos saltos. Para desplazar la página verticalmente, mueve el cursor fuera de la lista. En pantallas de hasta 720 px, la lista es vertical y la barra de búsqueda y filtros permanece arriba al desplazarse. El selector **Letra** reemplaza la cuadrícula del alfabeto en ese tamaño de pantalla. **Abrir en Google Drive** lleva a la carpeta raíz `CANCIONERO`.
 
-El basurero a la derecha del buscador borra la búsqueda y restablece los filtros de idioma y letra, incluso con el campo de búsqueda vacío.
+**Reiniciar filtros**, a la derecha del buscador, borra la búsqueda y restablece los filtros de idioma y letra, incluso con el campo de búsqueda vacío.
 
 ## Vista previa de Word
 

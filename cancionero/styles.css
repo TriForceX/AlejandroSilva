@@ -151,6 +151,10 @@ button,a,select {
 
 .notice {
   position: fixed;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
   top: calc(12px + env(safe-area-inset-top, 0px));
   inset-inline: 0;
   z-index: 15;
@@ -226,6 +230,7 @@ button,a,select {
   position: relative;
   z-index: 1;
   margin: 10px 0;
+  margin-top: 5px;
   color: var(--green);
   font: 700 clamp(40px,4.4vw,60px)/1.05 var(--serif);
   letter-spacing: -.045em;
@@ -1320,17 +1325,18 @@ main,
   cursor: pointer;
 }
 
+.clear-search .material-icon {
+  font-size: 22px;
+}
+
 .clear-search:hover {
-  background: #eef1e9;
+  background: var(--green-light);
+  color: white;
 }
 
 .clear-search:focus-visible {
   outline: 2px solid var(--green);
   outline-offset: -2px;
-}
-
-.trash-icon {
-  font-size: 19px;
 }
 
 .library-controls .button-quiet,

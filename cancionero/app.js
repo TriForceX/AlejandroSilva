@@ -387,7 +387,9 @@
     $('documentLoading').classList.toggle('hidden', !file);
     $('documentEmpty').classList.toggle('hidden', Boolean(file));
     $('editFile').classList.toggle('hidden', !file);
-    const useWordViewer = file && wordPreview && wordPages && wordControls && isDocx(file);
+    const isWordFile = Boolean(file && isDocx(file));
+    $('documentFormatNotice')?.classList.toggle('hidden', !file || isWordFile);
+    const useWordViewer = isWordFile && wordPreview && wordPages && wordControls;
     $('enterFullscreen').disabled = !file || Boolean(useWordViewer);
     setDrivePreview(useWordViewer ? null : file);
     if (!file) {
@@ -741,6 +743,9 @@
     renderIndex();
   });
   $('retry').addEventListener('click', loadSongs);
+  document.querySelectorAll('.notice-close').forEach((button) => {
+    button.addEventListener('click', () => button.closest('.notice').classList.add('hidden'));
+  });
   const initialSongId = new URLSearchParams(location.search).get('song');
   history.replaceState(
     initialSongId ? { view: 'song', songId: initialSongId, fromIndex: false } : { view: 'index' },
@@ -769,11 +774,13 @@
   )
     loadSongs();
   else {
-    $('setupNotice').innerHTML =
+    const notice = $('setupNotice');
+    const message = notice.querySelector('.notice-message') ?? notice;
+    message.innerHTML =
       'Para mostrar el cancionero sin iniciar sesión, completa <code>driveApiKey</code> y ' +
       '<code>folderId</code> en <code>config.js</code>. ' +
       'Si falta el archivo, créalo a partir de <code>config.example.js</code>.';
-    $('setupNotice').classList.remove('hidden');
+    notice.classList.remove('hidden');
     showView('indexView');
     $('loadingView').classList.add('hidden');
   }
