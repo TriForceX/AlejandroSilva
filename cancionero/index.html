@@ -45,24 +45,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#101713" />
     <title>Cancionero · Biblioteca musical</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎵</text></svg>">
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded&amp;icon_names=add,arrow_back,arrow_forward,arrow_outward,close,description,expand_more,fullscreen,fullscreen_exit,height,home,music_note,open_in_new,play_arrow,refresh,remove,search&amp;display=block"
-      rel="stylesheet"
-    />
-    <!-- <link rel="stylesheet" href="styles.css" /> -->
-    <script>appLoadAssets("styles.css");</script>
+    <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" sizes="any" />
+    <link rel="stylesheet" href="assets/fonts/fonts.css" />
+    <!-- <link rel="stylesheet" href="assets/css/styles.css" /> -->
+    <script>appLoadAssets("assets/css/styles.css");</script>
   </head>
   <body>
     <header class="topbar">
       <a class="brand" href="./" aria-label="Cancionero, inicio">
-        <span class="material-icon brand-mark" aria-hidden="true">music_note</span>
+        <img class="brand-mark" src="assets/icons/favicon.svg" width="35" height="35" alt="" />
         <span>
           CANCIONERO
           <small>Biblioteca musical</small>
@@ -70,16 +61,16 @@
       </a>
       <output id="songCount" class="song-count hidden" aria-label="Total de canciones">
         <span class="live-dot" aria-hidden="true"></span>
-        <span>
+        <span class="song-count-text">
           <span id="songCountValue" class="song-count-value"></span>
-          <span id="songCountLabel" class="song-count-label"></span>
+          <span id="songCountLabel"></span>
         </span>
       </output>
     </header>
     <main>
       <section id="setupNotice" class="notice hidden">
         <div class="notice-message" role="status"></div>
-        <button class="icon-button notice-close" type="button" title="Cerrar aviso" aria-label="Cerrar aviso">
+        <button class="notice-close" type="button" title="Cerrar aviso" aria-label="Cerrar aviso">
           <span class="material-icon" aria-hidden="true">close</span>
         </button>
       </section>
@@ -87,7 +78,7 @@
         <div class="notice-message" role="status">
           Este archivo no es un documento Word en formato <code>.docx</code>. Se abrirá en el visor general de Drive, que ofrece menos controles de lectura.
         </div>
-        <button class="icon-button notice-close" type="button" title="Cerrar aviso" aria-label="Cerrar aviso">
+        <button class="notice-close" type="button" title="Cerrar aviso" aria-label="Cerrar aviso">
           <span class="material-icon" aria-hidden="true">close</span>
         </button>
       </section>
@@ -98,10 +89,7 @@
       <section id="indexView" class="index-view hidden">
         <header class="hero">
           <div class="hero-intro">
-            <div class="eyebrow">
-              <span class="live-dot"></span>
-              TU RINCÓN CREATIVO
-            </div>
+            <div class="eyebrow">TU RINCÓN CREATIVO</div>
             <h1>
               Que empiece
               <br />
@@ -449,7 +437,7 @@
     </div>
     <!-- <script src="config.js"></script> -->
     <script>appLoadAssets("config.js");</script>
-    <!-- <script src="app.js"></script> -->
-    <script>appLoadAssets("app.js");</script>
+    <!-- <script src="assets/js/app.js"></script> -->
+    <script>appLoadAssets("assets/js/app.js");</script>
   </body>
 </html>

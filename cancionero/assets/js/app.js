@@ -350,7 +350,7 @@
   async function loadWordPreview(file, signal) {
     try {
       const [{ renderAsync }, response] = await Promise.all([
-        import('https://cdn.jsdelivr.net/npm/docx-preview@0.4.1/+esm'),
+        import('../vendor/docx-preview-0.4.1.mjs'),
         fetch(driveMediaUrl(file, driveDownloadApi), { signal, cache: 'no-store' })
       ]);
       if (!response.ok) throw new Error(`Drive respondió ${response.status}.`);

@@ -8,7 +8,7 @@ El total de canciones aparece en la barra superior. La búsqueda y los filtros e
 
 ## Vista previa de Word
 
-Los `.docx` se leen directamente desde Drive con `docx-preview`, que se carga desde jsDelivr al abrir la primera canción con ese formato. Se abren al 100 %. La barra del documento incluye zoom y ajuste al ancho y al alto, también en pantalla completa. Las hojas se muestran en pares en escritorio y en una columna en móvil. Si el archivo se dibuja como una sola hoja larga, el visor puede dividir el contenido al llegar a un párrafo o salto de línea. Esta paginación aproximada puede diferir de Word. Los `.doc` antiguos, los demás formatos y los `.docx` que el visor no logra abrir se muestran en Drive.
+Los `.docx` se leen directamente desde Drive con `docx-preview`, que se carga desde `assets/vendor/` al abrir la primera canción con ese formato. Se abren al 100 %. La barra del documento incluye zoom y ajuste al ancho y al alto, también en pantalla completa. Las hojas se muestran en pares en escritorio y en una columna en móvil. Si el archivo se dibuja como una sola hoja larga, el visor puede dividir el contenido al llegar a un párrafo o salto de línea. Esta paginación aproximada puede diferir de Word. Los documentos de otros formatos, como `.doc` o `.xlsx`, se abren en el visor de Drive y muestran un aviso que explica que se usará el visor genérico. El visor de Drive también se usa si falla la vista previa de un `.docx`.
 
 ## Abrir en VS Code
 
@@ -26,12 +26,26 @@ Los `.docx` se leen directamente desde Drive con `docx-preview`, que se carga de
    & {
        $ErrorActionPreference = 'Stop'
        $url = 'http://localhost:8000/'
-       $root = (Get-Location).ProviderPath
-       $contentTypes = @{
-           'index.html' = 'text/html; charset=utf-8'
-           'styles.css' = 'text/css; charset=utf-8'
-           'app.js' = 'text/javascript; charset=utf-8'
-           'config.js' = 'text/javascript; charset=utf-8'
+       $root = Get-Item -LiteralPath (Get-Location).ProviderPath
+       Add-Type -AssemblyName System.Web
+       $mimeOverrides = @{
+           '.js' = 'text/javascript'
+           '.mjs' = 'text/javascript'
+           '.woff2' = 'font/woff2'
+           '.svg' = 'image/svg+xml'
+       }
+       $invalidNameChars = [IO.Path]::GetInvalidFileNameChars()
+       function Get-LocalFile($requestPath) {
+           $name = [Uri]::UnescapeDataString(($requestPath -split '[?#]', 2)[0])
+           if ($name -eq '' -or $name.EndsWith('/')) { $name += 'index.html' }
+           $item = $root
+           foreach ($segment in ($name -split '/')) {
+               if (!$item.PSIsContainer -or !$segment -or $segment.StartsWith('.') -or
+                   $segment.TrimEnd([char[]]' .') -ne $segment -or $segment.IndexOfAny($invalidNameChars) -ge 0) { return }
+               $item = Get-Item -LiteralPath (Join-Path $item.FullName $segment) -ErrorAction SilentlyContinue
+               if (!$item -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { return }
+           }
+           if (!$item.PSIsContainer) { return $item }
        }
        $newLine = [string]::Concat([char]13, [char]10)
        $listener = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 8000)
@@ -42,33 +56,38 @@ Los `.docx` se leen directamente desde Drive con `docx-preview`, que se carga de
            while ($true) {
                if (!$listener.Pending()) { Start-Sleep -Milliseconds 25; continue; }
                $client = $listener.AcceptTcpClient()
+               $content = $null
                try {
                    $client.ReceiveTimeout = 1000
                    $stream = $client.GetStream()
                    $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::ASCII)
                    if ($reader.ReadLine() -notmatch '^(GET|HEAD) /([^ ]*) HTTP/1[.][01]$') { continue; }
                    $method = $Matches[1]
-                   $name = ($Matches[2] -split '[?#]', 2)[0]
-                   if ($name -eq '') { $name = 'index.html'; }
+                   $requestPath = $Matches[2]
                    for ($i = 0; $i -lt 64; $i++) { if (!$reader.ReadLine()) { break; }; }
                    $status = '404 Not Found'
                    $type = 'text/plain; charset=utf-8'
-                   $body = [byte[]]@()
-                   if ($contentTypes.ContainsKey($name)) {
-                       $file = Join-Path $root $name
-                       if (Test-Path -LiteralPath $file -PathType Leaf) {
-                           $status = '200 OK'
-                           $type = $contentTypes[$name]
-                           $body = [IO.File]::ReadAllBytes($file)
+                   $length = 0
+                   $file = Get-LocalFile $requestPath
+                   if ($file) {
+                       $status = '200 OK'
+                       $type = $mimeOverrides[$file.Extension]
+                       if (!$type) { $type = [System.Web.MimeMapping]::GetMimeMapping($file.Name) }
+                       if ($type.StartsWith('text/')) { $type += '; charset=utf-8' }
+                       $length = $file.Length
+                       if ($method -eq 'GET') {
+                           $content = $file.OpenRead()
+                           $length = $content.Length
                        }
                    }
-                   $header = 'HTTP/1.1 {0}{3}Content-Type: {1}{3}Content-Length: {2}{3}Cache-Control: no-store{3}Connection: close{3}{3}' -f $status, $type, $body.Length, $newLine
+                   $header = 'HTTP/1.1 {0}{3}Content-Type: {1}{3}Content-Length: {2}{3}Cache-Control: no-store{3}Connection: close{3}{3}' -f $status, $type, $length, $newLine
                    $bytes = [Text.Encoding]::ASCII.GetBytes($header)
                    $stream.Write($bytes, 0, $bytes.Length)
-                   if ($method -eq 'GET' -and $body.Length -gt 0) { $stream.Write($body, 0, $body.Length); }
-               } catch [IO.IOException] {
+                   if ($content) { $content.CopyTo($stream) }
+               } catch [IO.IOException], [UnauthorizedAccessException] {
                    continue
                } finally {
+                   if ($content) { $content.Dispose() }
                    $client.Close()
                }
            }
@@ -81,6 +100,8 @@ Los `.docx` se leen directamente desde Drive con `docx-preview`, que se carga de
 
 Pulsa **Ctrl+C** en la terminal para detener el servidor.
 
+El servidor local sirve los archivos de la carpeta de la app y sus subcarpetas. Usa la detección de tipos de Windows y aplica excepciones para `.js`, `.mjs`, `.woff2` y `.svg`. Puedes agregar archivos sin editar el comando. Las rutas que terminan en `/` buscan un `index.html` en esa carpeta.
+
 ## Configurar Google Drive
 
 1. Comparte la carpeta `CANCIONERO` como **Cualquier persona con el enlace → Lector**. Dentro de ella, crea `ESPAÑOL` e `INGLES` y guarda una carpeta por canción en el idioma correspondiente. Las canciones que aún estén directamente en `CANCIONERO` aparecen en **Todas**. `folderId` sigue siendo el identificador de `CANCIONERO`, que aparece después de `/folders/` en el enlace compartido.
@@ -89,6 +110,12 @@ Pulsa **Ctrl+C** en la terminal para detener el servidor.
 
 El índice público abre sin iniciar sesión. Para editar una canción, Drive solicita una cuenta con permisos de edición.
 
+## Desarrollo y mantenimiento
+
+El desarrollo y la integración del Cancionero están a cargo de una persona con experiencia en programación web que utiliza Codex como herramienta de apoyo. Todo cambio debe tener un propósito claro, responder a una necesidad concreta de la aplicación y estar técnicamente fundamentado.
+
 ## Publicar
 
-Sube `index.html`, `styles.css`, `app.js` y tu `config.js` a la carpeta pública del hosting. La aplicación funciona con HTML, CSS y JavaScript sin compilación. `config.js` será visible para el navegador y debe contener solo la clave restringida y el ID público. Si publicas en GitHub Pages, incluye su dominio en los sitios autorizados y suministra `config.js` al despliegue.
+Sube la carpeta completa `assets/` a la carpeta pública del hosting. Deja `index.html` y tu `config.js` en la raíz de la aplicación. Si actualizas una instalación existente, sube `assets/` antes de reemplazar `index.html`. La aplicación funciona con HTML, CSS y JavaScript sin compilación. `config.js` será visible para el navegador y debe contener solo la clave restringida y el ID público. Si publicas en GitHub Pages, incluye su dominio en los sitios autorizados y suministra `config.js` al despliegue.
+
+Las rutas principales son `assets/css/styles.css` y `assets/js/app.js`. En `assets/` también están las fuentes DM Sans y Source Serif 4, el subconjunto de Material Symbols Rounded, el favicon SVG y los módulos `docx-preview` 0.4.1 y JSZip 3.10.2. Las licencias están junto a sus recursos. La conexión a Google Drive sigue siendo necesaria para consultar el repertorio y abrir sus archivos.
