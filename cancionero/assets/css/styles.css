@@ -72,6 +72,7 @@ button,a,select {
   font-size: 13px;
   font-weight: 700;
   letter-spacing: .13em;
+  text-transform: uppercase;
 }
 
 .brand small {
@@ -81,6 +82,7 @@ button,a,select {
   font-weight: 500;
   font-size: 12px;
   letter-spacing: .04em;
+  text-transform: initial;
 }
 
 .brand-mark {
@@ -221,6 +223,7 @@ button,a,select {
   letter-spacing: .16em;
   font-weight: 700;
   color: #57705e;
+  text-transform: uppercase;
 }
 
 .hero h1 {
@@ -533,6 +536,7 @@ button,a,select {
   font-size: 13px;
   font-weight: 500;
   overflow-wrap: anywhere;
+  text-transform: uppercase;
 }
 
 .row-arrow {
@@ -597,6 +601,7 @@ button,a,select {
   font: 700 clamp(36px,5vw,56px)/1.12 var(--serif);
   letter-spacing: -.035em;
   color: var(--green);
+  text-transform: uppercase;
 }
 
 .file-meta {

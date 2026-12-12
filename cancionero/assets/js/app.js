@@ -22,6 +22,7 @@
     query: ''
   };
   const views = ['loadingView', 'indexView', 'songView', 'errorView'];
+  const indexTitle = document.title;
   const api = 'https://www.googleapis.com/drive/v3/files';
   const driveDownloadApi = 'https://www.googleapis.com/download/drive/v3/files';
   const wordPreview = $('wordPreview');
@@ -41,7 +42,14 @@
       /[&<>"']/g,
       (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
     );
-  const showView = (name) => views.forEach((id) => $(id).classList.toggle('hidden', id !== name));
+  const formatSongName = (name) => name.toLocaleLowerCase('es').replace(
+    /(^|[^\p{L}\p{M}\p{N}])(\p{L})/gu,
+    (_, separator, letter) => separator + letter.toLocaleUpperCase('es')
+  );
+  function showView(name, songName) {
+    views.forEach((id) => $(id).classList.toggle('hidden', id !== name));
+    document.title = name === 'songView' ? `Cancionero • ${songName}` : indexTitle;
+  }
   const setLoading = (text) => {
     $('loadingText').textContent = text;
     showView('loadingView');
@@ -352,7 +360,7 @@
         `<button class="song-row" data-id="${esc(song.id)}">` +
         `<span class="row-number" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>` +
         `<span class="row-letter" aria-hidden="true">${esc(song.name.slice(0, 1).toLocaleUpperCase('es'))}</span>` +
-        `<span class="row-name">${esc(song.name)}</span>` +
+        `<span class="row-name">${esc(formatSongName(song.name))}</span>` +
         '<span class="material-icon row-arrow" aria-hidden="true">arrow_outward</span></button>'
     );
     const columns = [];
@@ -612,7 +620,8 @@
         .filter(isDoc)
         .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
       state.videos = files.filter(isVideo);
-      $('songTitle').textContent = song.name;
+      const songName = formatSongName(song.name);
+      $('songTitle').textContent = songName;
       $('folderLink').href = driveUrl(song.id);
       $('songPosition').textContent =
         songIndex < 0 ? 'Canción' : `Canción ${songIndex + 1} (de ${state.songs.length})`;
@@ -621,7 +630,7 @@
       setChooser($('videoChooser'), state.videos, setVideo);
       if (videoPanel !== videoWidget) videoWidget.classList.toggle('hidden', !state.videos.length);
       videoButtons.forEach((button) => button.classList.toggle('hidden', !state.videos.length));
-      showView('songView');
+      showView('songView', songName);
     } catch (e) {
       if (isCurrent()) showError('No se pudo abrir la canción', e.message);
     }

@@ -8,6 +8,8 @@ El total de canciones aparece en la barra superior. La búsqueda y los filtros e
 
 Los filtros del índice abren un menú con el estilo del Cancionero en escritorio. En móviles usan el selector nativo del navegador.
 
+Los nombres se muestran con iniciales mayúsculas en el índice y en el detalle de cada canción. La pestaña muestra **Cancionero • Biblioteca Musical** en el inicio y el nombre de la canción al abrir su detalle.
+
 ## Vista previa de Word
 
 Los `.docx` se leen directamente desde Drive con `docx-preview`, que se carga desde `assets/vendor/` al abrir la primera canción con ese formato. Al abrirse, se ajustan al ancho disponible hasta un máximo de 100 %. La barra del documento incluye zoom y ajuste al ancho y al alto, también en pantalla completa. Las hojas se muestran en pares en escritorio y en una columna en móvil. Si el archivo se dibuja como una sola hoja larga, el visor puede dividir el contenido al llegar a un párrafo o salto de línea. Esta paginación aproximada puede diferir de Word. Los documentos de otros formatos, como `.doc` o `.xlsx`, se abren en el visor de Drive y muestran un aviso que explica que se usará el visor genérico. El visor de Drive también se usa si falla la vista previa de un `.docx`.
