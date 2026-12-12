@@ -26,6 +26,7 @@
   const driveDownloadApi = 'https://www.googleapis.com/download/drive/v3/files';
   const wordPreview = $('wordPreview');
   const wordPages = $('wordPages');
+  const printFile = $('printFile');
   const wordControls = $('wordControls') ?? wordPreview?.querySelector('.word-controls');
   const wideWordPreview = matchMedia('(min-width: 721px)');
   let documentRequest;
@@ -481,6 +482,7 @@
       paginateWordPreview();
       layoutWordPages();
       wordPages.scrollTo(0, 0);
+      printFile?.classList.remove('hidden');
     } catch (error) {
       if (signal.aborted) return;
       console.warn('No se pudo abrir el Word en docx-preview.', error.name);
@@ -497,6 +499,7 @@
     $('documentLoading').classList.toggle('hidden', !file);
     $('documentEmpty').classList.toggle('hidden', Boolean(file));
     $('editFile').classList.toggle('hidden', !file);
+    printFile?.classList.add('hidden');
     const isWordFile = Boolean(file && isDocx(file));
     $('documentFormatNotice')?.classList.toggle('hidden', !file || isWordFile);
     const useWordViewer = isWordFile && wordPreview && wordPages && wordControls;
@@ -761,6 +764,11 @@
   $('editFile').addEventListener('click', () => {
     $('editModal').classList.remove('hidden');
     $('confirmEditReload').focus();
+  });
+  printFile?.addEventListener('click', () => {
+    if ($('documentArea').querySelector('#wordPreview:not(.hidden)')) {
+      window.print();
+    }
   });
   $('confirmEditReload').addEventListener('click', () => location.reload());
   $('refresh').addEventListener('click', loadSongs);

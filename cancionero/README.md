@@ -14,6 +14,8 @@ Los `.docx` se leen directamente desde Drive con `docx-preview`, que se carga de
 
 El visor de documentos incrustado de Drive puede mostrar un botón de ventana emergente. El navegador bloquea las pestañas y ventanas que intente abrir el visor, también en pantalla completa. Usa **Editar** en la barra del Cancionero para abrir el documento en Drive en otra pestaña.
 
+**Imprimir**, a la izquierda de **Maximizar**, aparece cuando el Cancionero termina de cargar un `.docx` en su propio visor. Abre el diálogo del navegador con el contenido del documento y sin los encabezados y pies automáticos. Para imprimir un archivo que se muestra en el visor genérico, usa **Editar** para abrirlo en Drive.
+
 ## Abrir en VS Code
 
 1. Si ya tienes `config.js`, conserva ese archivo. Si falta, sigue los pasos de configuración de Drive más abajo.

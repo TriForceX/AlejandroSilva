@@ -46,7 +46,7 @@
     <meta name="theme-color" content="#101713" />
     <title>Cancionero · Biblioteca musical</title>
     <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml" sizes="any" />
-    <link rel="stylesheet" href="assets/fonts/fonts.css" />
+    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2" />
     <!-- <link rel="stylesheet" href="assets/css/styles.css" /> -->
     <script>appLoadAssets("assets/css/styles.css");</script>
   </head>
@@ -142,7 +142,7 @@
                   aria-label="Reiniciar filtros"
                   title="Reiniciar filtros"
                 >
-                  <span class="material-icon" aria-hidden="true">home</span>
+                  <span class="material-icon" aria-hidden="true">filter_cancel</span>
                 </button>
               </div>
               <label class="sort-wrap language-filter">
@@ -238,8 +238,10 @@
           <article class="document-card">
             <div class="document-toolbar">
               <div class="document-heading">
-                <span class="material-icon document-icon" aria-hidden="true">description</span>
-                <span id="documentLabel">Documento</span>
+                <div class="document-name">
+                  <span class="material-icon document-icon" aria-hidden="true">description</span>
+                  <span id="documentLabel">Documento</span>
+                </div>
                 <span class="file-picker">
                   <select
                     id="fileChooser"
@@ -285,6 +287,10 @@
                 >
                   <span class="material-icon" aria-hidden="true">play_arrow</span>
                   <span>Video</span>
+                </button>
+                <button id="printFile" class="button button-fullscreen hidden" type="button" aria-label="Imprimir" title="Imprimir">
+                  <span class="material-icon" aria-hidden="true">print</span>
+                  <span>Imprimir</span>
                 </button>
                 <button
                   id="enterFullscreen"

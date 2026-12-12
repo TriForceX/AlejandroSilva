@@ -641,8 +641,25 @@ button,a,select {
 }
 
 .document-heading {
+  flex-wrap: wrap;
   font-size: 12px;
   font-weight: 600;
+}
+
+.document-name {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+}
+
+.document-actions {
+  flex-shrink: 0;
+}
+
+#documentLabel {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .document-icon {
@@ -658,6 +675,20 @@ button,a,select {
 
 .file-picker {
   position: relative;
+}
+
+.document-heading > .file-picker {
+  max-width: min(100%, 300px, 28vw);
+}
+
+#fileChooser {
+  display: block;
+  max-width: 100%;
+  outline: none;
+}
+
+#fileChooser:focus-visible {
+  background: var(--paper);
 }
 
 .file-picker:has(> .hidden) {
@@ -677,11 +708,14 @@ button,a,select {
   appearance: none;
   max-width: min(300px,28vw);
   padding: 7px 24px 7px 8px;
-  border: 1px solid #e7e9e2;
+  border: 1px solid var(--line);
   border-radius: 5px;
   background: #fff;
   color: #6f786f;
   font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .icon-button {
@@ -733,6 +767,10 @@ button,a,select {
   gap: inherit;
 }
 
+.document-actions > .word-controls {
+  flex-shrink: 0;
+}
+
 .word-controls output {
   min-width: 4ch;
   text-align: center;
@@ -766,6 +804,61 @@ button,a,select {
 
 #wordPages .song-docx-wrapper > .song-docx {
   margin: 0;
+}
+
+@media print {
+  @page song-document {
+    margin: 0;
+  }
+
+  html:has(#documentArea > #wordPreview:not(.hidden)) {
+    page: song-document;
+  }
+
+  body:has(#documentArea > #wordPreview:not(.hidden)) {
+    display: block;
+    min-height: 0;
+    background: #fff;
+  }
+
+  body:has(#documentArea > #wordPreview:not(.hidden)) > :not(main),
+  body:has(#documentArea > #wordPreview:not(.hidden)) main > :not(#songView),
+  body:has(#documentArea > #wordPreview:not(.hidden)) #songView > :not(.song-layout),
+  body:has(#documentArea > #wordPreview:not(.hidden)) .document-toolbar {
+    display: none;
+  }
+
+  body:has(#documentArea > #wordPreview:not(.hidden)) :is(main, #songView, .song-layout, .document-card, #documentArea, #wordPreview, #wordPages) {
+    display: block;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  #wordPages .song-docx-wrapper {
+    display: block;
+    width: auto;
+    padding: 0;
+    zoom: 1;
+  }
+
+  #wordPages .song-docx-wrapper > .song-docx {
+    display: block;
+    max-width: 100%;
+    min-height: 0 !important;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  #wordPages .song-docx-wrapper > .song-docx + .song-docx {
+    break-before: page;
+  }
 }
 
 .document-empty {
@@ -918,7 +1011,7 @@ button,a,select {
   line-height: 1.6;
 }
 
-footer {
+body > footer {
   padding: 15px clamp(22px,6.2vw,100px);
   display: flex;
   justify-content: space-between;
@@ -942,6 +1035,25 @@ footer {
   .song-layout {
     grid-template-columns: minmax(0,1fr) 270px;
     gap: 12px;
+  }
+
+  .document-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .document-heading,
+  .document-actions {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .document-heading {
+    max-width: 100%;
+    text-align: center;
+  }
+
+  .document-actions {
+    flex-wrap: wrap;
   }
 }
 
@@ -1003,12 +1115,16 @@ footer {
     max-width: 125px;
   }
 
+  .document-heading > .file-picker {
+    max-width: min(100%, 125px);
+  }
+
   .document-actions {
     gap: 5px;
   }
 
   .document-actions .button {
-    padding: 8px 9px;
+    padding: 4px;
   }
 
   .document-actions .button span:not(.material-icon) {
@@ -1020,7 +1136,7 @@ footer {
     min-height: 370px;
   }
 
-  footer {
+  body > footer {
     flex-direction: column;
     gap: 4px;
     padding: 14px 20px;
@@ -1219,25 +1335,6 @@ footer {
 }
 
 @media (max-width: 720px) {
-  .document-toolbar {
-    flex-wrap: wrap;
-  }
-
-  .document-heading {
-    flex: 1 1 100%;
-    max-width: 100%;
-  }
-
-  .document-actions {
-    flex: 1 1 100%;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-  }
-
-  .document-actions .button-fullscreen span {
-    display: inline;
-  }
-
   .video-widget {
     --video-inset: 14px;
   }
@@ -1270,12 +1367,6 @@ footer {
 
   .fullscreen-document {
     height: calc(100% - 1px);
-  }
-}
-
-@media (max-width: 400px) {
-  #enterFullscreen span:not(.material-icon) {
-    display: none;
   }
 }
 
