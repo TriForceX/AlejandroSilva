@@ -397,6 +397,26 @@
     wordPages.style.setProperty('--word-scale', wordScale);
     $('wordZoomLabel').textContent = `${Math.round(wordScale * 100)}%`;
   }
+  function changeWordZoom(factor) {
+    wordFit = null;
+    setWordZoom(wordScale * factor);
+  }
+  function zoomWordAt(factor, x, y) {
+    const wrapper = wordPages.querySelector('.song-docx-wrapper');
+    if (!wrapper || !Number.isFinite(factor) || factor <= 0) return;
+
+    const previous = wordScale;
+    const before = wrapper.getBoundingClientRect();
+    changeWordZoom(factor);
+    if (wordScale === previous || !Number.isFinite(x) || !Number.isFinite(y)) return;
+
+    const after = wrapper.getBoundingClientRect();
+    const ratio = wordScale / previous;
+    wordPages.scrollBy(
+      after.left + (x - before.left) * ratio - x,
+      after.top + (y - before.top) * ratio - y
+    );
+  }
   function splitWordParagraph(paragraph, breaks) {
     const range = document.createRange();
     range.selectNodeContents(paragraph);
@@ -682,9 +702,63 @@
   window.addEventListener('resize', keepVideoInViewport);
 
   const fullscreenOverlay = $('fullscreenOverlay');
+  const fullscreenDocument = $('fullscreenDocument');
+  let pinchDistance = 0;
+  let gestureScale = 0;
   let videoPlaceholder = null,
     fullscreenFallback = false;
+  const canPinchWord = () => wordPreview?.parentElement === fullscreenDocument &&
+    !fullscreenOverlay.classList.contains('hidden') && !wordPreview.classList.contains('hidden');
+
+  function pinchWord(event) {
+    const { 0: first, 1: second } = event.touches;
+    if (!canPinchWord() || event.touches.length !== 2 ||
+      !wordPages.contains(first.target) || !wordPages.contains(second.target)) {
+      pinchDistance = 0;
+      return;
+    }
+    event.preventDefault();
+    const distance = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+    if (event.type === 'touchmove' && pinchDistance && distance) {
+      zoomWordAt(
+        distance / pinchDistance,
+        (first.clientX + second.clientX) / 2,
+        (first.clientY + second.clientY) / 2
+      );
+    }
+    pinchDistance = distance;
+  }
+
+  wordPages?.addEventListener('touchstart', pinchWord, { passive: false });
+  wordPages?.addEventListener('touchmove', pinchWord, { passive: false });
+  for (const type of ['touchend', 'touchcancel']) {
+    wordPages?.addEventListener(type, () => { pinchDistance = 0; });
+  }
+  wordPages?.addEventListener('wheel', (event) => {
+    if (!event.ctrlKey || !canPinchWord()) return;
+    event.preventDefault();
+    if (pinchDistance || gestureScale) return;
+    const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? wordPages.clientHeight : 1;
+    zoomWordAt(Math.exp(-event.deltaY * unit / 600), event.clientX, event.clientY);
+  }, { passive: false });
+
+  // WebKit also exposes trackpad pinches as gesture events.
+  wordPages?.addEventListener('gesturestart', (event) => {
+    if (!canPinchWord()) return;
+    event.preventDefault();
+    gestureScale = event.scale;
+  });
+  wordPages?.addEventListener('gesturechange', (event) => {
+    if (!canPinchWord() || !gestureScale) return;
+    event.preventDefault();
+    if (!pinchDistance) zoomWordAt(event.scale / gestureScale, event.clientX, event.clientY);
+    gestureScale = event.scale;
+  });
+  wordPages?.addEventListener('gestureend', () => { gestureScale = 0; });
+
   function moveWordPreview(container, toolbar) {
+    pinchDistance = 0;
+    gestureScale = 0;
     const { scrollLeft, scrollTop } = wordPages;
     container.append(wordPreview);
     toolbar?.prepend(wordControls);
@@ -709,7 +783,7 @@
     }
     fullscreenOverlay.append(videoWidget);
     fullscreenOverlay.classList.remove('hidden');
-    if (showingWord) moveWordPreview($('fullscreenDocument'), document.querySelector('.fullscreen-controls'));
+    if (showingWord) moveWordPreview(fullscreenDocument, document.querySelector('.fullscreen-controls'));
     try {
       if (!fullscreenOverlay.requestFullscreen) throw new Error('Pantalla completa no disponible');
       await fullscreenOverlay.requestFullscreen();
@@ -719,7 +793,7 @@
     }
   }
   function finishFullscreen() {
-    if (wordPreview?.parentElement === $('fullscreenDocument'))
+    if (wordPreview?.parentElement === fullscreenDocument)
       moveWordPreview($('documentArea'), document.querySelector('.document-actions'));
     fullscreenOverlay.classList.add('hidden');
     fullscreenOverlay.classList.remove('fullscreen-fallback');
@@ -750,10 +824,7 @@
   $('enterFullscreen').addEventListener('click', enterFullscreen);
   $('exitFullscreen').addEventListener('click', exitFullscreen);
   for (const [id, factor] of [['wordZoomIn', 1.1], ['wordZoomOut', 1 / 1.1]])
-    $(id)?.addEventListener('click', () => {
-      wordFit = null;
-      setWordZoom(wordScale * factor);
-    });
+    $(id)?.addEventListener('click', () => changeWordZoom(factor));
   for (const [id, fit] of [['wordFitWidth', 'width'], ['wordFitHeight', 'height']])
     $(id)?.addEventListener('click', () => {
       wordFit = fit;

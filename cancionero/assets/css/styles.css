@@ -789,6 +789,11 @@ button,a,select {
   overscroll-behavior: contain;
 }
 
+.fullscreen-document .word-pages {
+  touch-action: pan-x pan-y;
+  overflow-anchor: none;
+}
+
 #wordPages .song-docx-wrapper {
   display: grid;
   grid-template-columns: repeat(var(--word-columns, 1), max-content);
