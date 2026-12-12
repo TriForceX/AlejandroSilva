@@ -133,7 +133,8 @@ button,a,select {
 }
 
 .button-quiet {
-  background: transparent;
+  background: rgba(255,255,255,0.3);
+  border: 1px solid var(--line);
   color: #69736b;
 }
 
@@ -282,7 +283,7 @@ button,a,select {
 .library-heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: baseline;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
@@ -1033,6 +1034,11 @@ body > footer {
     transform-origin: bottom right;
   }
 
+  .library-actions {
+    flex-grow: initial !important;
+    justify-content: initial !important;
+  }
+
   .alphabet {
     grid-template-columns: repeat(9,minmax(22px,1fr));
   }
@@ -1516,6 +1522,8 @@ main,
 
 .library-actions {
   flex-wrap: wrap;
+  flex-grow: 1;
+  justify-content: space-between;
 }
 
 .library-actions .action-icon {

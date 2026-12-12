@@ -15,7 +15,7 @@
 - El índice público consulta Google Drive API con una API key restringida y el ID de la carpeta que el usuario hizo pública. No requiere OAuth para leer. La edición sucede en Drive y sus permisos normales.
 - Mantén el filtro, búsqueda, orden alfabético y navegación de canciones en la misma pestaña con historial Atrás/Adelante.
 - Mantén el botón de edición que abre el editor o visor de Drive en otra pestaña y muestra un modal para recargar la canción al aceptar.
-- Usa `docx-preview` para los `.docx` con zoom inicial del 100 %, ajustes al ancho y al alto, y páginas en pares en escritorio y en una columna en móvil. Conserva el visor de Drive para otros formatos y como respaldo si falla la vista previa de Word.
+- Usa `docx-preview` para los `.docx`, con ajuste inicial al ancho hasta un máximo de 100 %, controles manuales de ajuste al ancho y al alto, y páginas en pares en escritorio y en una columna en móvil. Conserva el visor de Drive para otros formatos y como respaldo si falla la vista previa de Word.
 - Conserva la pantalla completa, los controles del visor de Word dentro de ese modo y el video flotante arrastrable.
 - La aplicación usa el `folderId` de la carpeta pública del Cancionero. Dentro, busca las carpetas de idioma `ESPAÑOL` e `INGLES`, con una carpeta por canción. Las carpetas de canciones que estén directamente en la raíz también aparecen en **Todas**, que es la vista predeterminada.
 

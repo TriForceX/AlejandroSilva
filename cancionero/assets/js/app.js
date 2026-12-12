@@ -470,8 +470,9 @@
     const wrapper = wordPages?.querySelector('.song-docx-wrapper');
     if (!wrapper || !wordPages.clientWidth || !wordPages.clientHeight) return;
     wordPages.style.setProperty('--word-columns', wideWordPreview.matches && wrapper.childElementCount > 1 ? 2 : 1);
-    if (wordFit === 'width') {
-      setWordZoom(wordPages.clientWidth / wrapper.offsetWidth);
+    if (wordFit === 'width' || wordFit === 'auto') {
+      const scale = wordPages.clientWidth / wrapper.offsetWidth;
+      setWordZoom(wordFit === 'auto' ? Math.min(1, scale) : scale);
     } else if (wordFit === 'height') {
       const height = Math.max(...Array.from(wrapper.children, (page) => page.offsetHeight));
       const { paddingTop, paddingBottom } = getComputedStyle(wrapper);
@@ -497,7 +498,7 @@
       $('documentLoading').classList.add('hidden');
       wordPreview.classList.remove('hidden');
       wordControls.classList.remove('hidden');
-      wordFit = null;
+      wordFit = 'auto';
       setWordZoom(1);
       paginateWordPreview();
       layoutWordPages();
