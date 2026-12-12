@@ -46,7 +46,8 @@
     <meta name="theme-color" content="#101713" />
     <title>Cancionero • Biblioteca Musical</title>
     <link rel="icon" href="assets/icons/favicon.ico" type="image/x-icon" />
-    <link rel="stylesheet" href="assets/fonts/fonts.css?v=2" />
+    <!-- <link rel="stylesheet" href="assets/fonts/fonts.css" /> -->
+    <script>appLoadAssets("assets/fonts/fonts.css");</script>
     <!-- <link rel="stylesheet" href="assets/css/styles.css" /> -->
     <script>appLoadAssets("assets/css/styles.css");</script>
   </head>
@@ -419,8 +420,14 @@
       </section>
     </main>
     <footer>
-      <span>Hecho para que la música nunca se pierda.</span>
-      <span>Contenido público de Google Drive</span>
+      <span class="footer-item">
+        <span class="material-icon" aria-hidden="true">lightbulb_2</span>
+        Hecho para que la música nunca se pierda.
+      </span>
+      <span class="footer-item">
+        <span class="material-icon" aria-hidden="true">cloud</span>
+        <span>Aplicación desarrollada por <a href="https://github.com/TriForceX/AlejandroSilva/tree/main/cancionero" target="_blank">TriForceX</a></span>
+      </span>
     </footer>
     <div
       id="editModal"

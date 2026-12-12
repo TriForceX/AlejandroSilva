@@ -2,6 +2,8 @@
 
 Aplicación web que muestra las canciones de una carpeta pública de Google Drive. El índice muestra todos los idiomas por defecto y permite filtrar por Español o Inglés, además de buscar por nombre o letra. Puedes ver los documentos y videos de las canciones y abrir los archivos en Drive para editarlos con tu cuenta.
 
+**Demo:** https://asilva.cl/cancionero
+
 El total de canciones aparece en la barra superior. La búsqueda y los filtros están en el encabezado. En escritorio, el índice muestra hasta seis canciones por columna. Si hay más columnas, usa los botones **Anterior** y **Siguiente** o las teclas ← y → para pasar de página. La rueda del ratón sobre la lista hace los mismos saltos. Para desplazar la página verticalmente, mueve el cursor fuera de la lista. En pantallas de hasta 720 px, la lista es vertical y la barra de búsqueda y filtros permanece arriba al desplazarse. El selector **Letra** reemplaza la cuadrícula del alfabeto en ese tamaño de pantalla. **Abrir en Google Drive** lleva a la carpeta raíz `CANCIONERO`.
 
 **Reiniciar filtros**, a la derecha del buscador, borra la búsqueda y restablece los filtros de idioma y letra, incluso con el campo de búsqueda vacío.
@@ -128,4 +130,4 @@ El desarrollo y la integración del Cancionero están a cargo de una persona con
 
 Sube la carpeta completa `assets/` a la carpeta pública del hosting. Deja `index.html` y tu `config.js` en la raíz de la aplicación. Si actualizas una instalación existente, sube `assets/` antes de reemplazar `index.html`. La aplicación funciona con HTML, CSS y JavaScript sin compilación. `config.js` será visible para el navegador y debe contener solo la clave restringida y el ID público. Si publicas en GitHub Pages, incluye su dominio en los sitios autorizados y suministra `config.js` al despliegue.
 
-Las rutas principales son `assets/css/styles.css` y `assets/js/app.js`. En `assets/` también están las fuentes DM Sans y Source Serif 4, el subconjunto de Material Symbols Rounded, el favicon en ICO, el logo y el disco decorativo en SVG, y los módulos `docx-preview` 0.4.1 y JSZip 3.10.2. Las licencias están junto a sus recursos. La conexión a Google Drive sigue siendo necesaria para consultar el repertorio y abrir sus archivos.
+Las rutas principales son `assets/css/styles.css` y `assets/js/app.js`. En `assets/` también están las fuentes DM Sans y Source Serif 4, la fuente completa y estática de Material Symbols Rounded en peso 400, el favicon en ICO, el logo y el disco decorativo en SVG, y los módulos `docx-preview` 0.4.1 y JSZip 3.10.2. Para usar otro icono incluido en Material Symbols Rounded, basta con cambiar el texto del `span.material-icon` al nombre del icono. Las licencias están junto a sus recursos. La conexión a Google Drive sigue siendo necesaria para consultar el repertorio y abrir sus archivos.
