@@ -82,6 +82,7 @@
   const isAudio = (f) =>
     f.mimeType?.startsWith('audio/') ||
     (!f.mimeType?.startsWith('video/') && /\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|wma|aiff?|amr|m4b|midi?|weba)$/i.test(f.name));
+  const isMedia = (file) => isVideo(file) || isAudio(file);
   const isDocx = (f) =>
     f.mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || /\.docx$/i.test(f.name);
   const isDoc = (f) =>
@@ -160,6 +161,7 @@
       $('songCountValue').textContent = total;
       $('songCountLabel').textContent = total === 1 ? 'canción' : 'canciones';
       $('songCount').classList.remove('hidden');
+      globalPlayer?.show();
       if (new URLSearchParams(location.search).has('song'))
         await openSong(new URLSearchParams(location.search).get('song'));
       else renderIndex();
@@ -169,6 +171,286 @@
         `${e.message} Comprueba que la carpeta y su contenido sean públicos, y que la API key tenga habilitada Google Drive API.`
       );
     }
+  }
+  function initGlobalPlayer() {
+    const root = $('globalPlayer');
+    if (!root) return;
+
+    const panel = $('globalPlayerPanel');
+    const bar = $('globalPlayerBar');
+    const open = $('globalPlayerOpen');
+    const collapse = $('globalPlayerCollapse');
+    const compactTitle = $('globalPlayerCompactTitle');
+    const compactPlay = $('globalPlayerCompactPlay');
+    const compactStatus = compactPlay.querySelector('.global-player-compact-status');
+    const trackTitle = $('globalTrackTitle');
+    const media = $('globalPlayerMedia');
+    const play = $('globalPlayerPlay');
+    const stop = $('globalPlayerStop');
+    const previous = $('globalPlayerPrevious');
+    const next = $('globalPlayerNext');
+    const volume = $('globalPlayerVolume');
+    media.volume = volume.valueAsNumber;
+    const queue = $('globalPlayerQueue');
+    const status = $('globalPlayerStatus');
+    const retry = $('globalPlayerRetry');
+    const footer = document.querySelector('body > footer');
+    const catalog = new Map();
+    const unavailable = new Set();
+    let tracks = [];
+    let selected = -1;
+    let loading = false;
+    let requestedCatalog = false;
+    let wantsPlayback = false;
+    let sourceFailed = false;
+    let playRequest = 0;
+    let startTimeout;
+    let dockFrame = 0;
+    let footerOverlap = 0;
+
+    function scheduleDock() {
+      if (!footer || dockFrame) return;
+      dockFrame = requestAnimationFrame(() => {
+        dockFrame = 0;
+        const overlap = Math.max(0, Math.ceil(innerHeight - footer.getBoundingClientRect().top));
+        if (overlap === footerOverlap) return;
+        footerOverlap = overlap;
+        document.body.style.setProperty('--player-footer-overlap', `${overlap}px`);
+        keepVideoInViewport();
+      });
+    }
+    window.addEventListener('scroll', scheduleDock, { passive: true });
+    window.addEventListener('resize', scheduleDock);
+    const dockObserver = new ResizeObserver(scheduleDock);
+    dockObserver.observe(document.body);
+    if (footer) dockObserver.observe(footer);
+
+    function showCompactStatus(text) {
+      if (compactStatus) compactStatus.textContent = text;
+    }
+    function updatePlayButtons() {
+      const label = wantsPlayback ? 'Pausar' : 'Reproducir';
+      const track = tracks[selected];
+      for (const button of [play, compactPlay]) {
+        button.setAttribute('aria-label', button === compactPlay && track ? `${label} ${track.songName}` : label);
+        button.title = label;
+        button.firstElementChild.textContent = wantsPlayback ? 'pause' : 'play_arrow';
+      }
+    }
+    function updateSelection() {
+      const track = tracks[selected];
+      trackTitle.classList.remove('is-loading');
+      trackTitle.textContent = track?.songName ?? (tracks.length ? 'Elige una pista' : 'No hay pistas disponibles');
+      $('globalTrackFile').textContent = track?.name ?? '';
+      compactTitle.textContent = track?.songName ?? '';
+      compactPlay.classList.toggle('hidden', !track);
+      const openLabel = track ? 'Maximizar reproductor global' : 'Abrir reproductor global';
+      open.setAttribute('aria-label', openLabel);
+      open.title = openLabel;
+      open.firstElementChild.textContent = track ? 'add' : 'play_arrow';
+      play.disabled = tracks.length === 0;
+      stop.disabled = !track;
+      previous.disabled = selected <= 0;
+      next.disabled = selected < 0 || selected >= tracks.length - 1;
+      queue.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      queue.children[selected]?.firstElementChild.setAttribute('aria-current', 'true');
+      media.classList.toggle('hidden', !track || isAudio(track));
+      updatePlayButtons();
+    }
+    function pause() {
+      clearTimeout(startTimeout);
+      playRequest++;
+      wantsPlayback = false;
+      media.pause();
+      showCompactStatus(tracks[selected] ? 'Pausado' : '');
+      updatePlayButtons();
+    }
+    function selectTrack(index, autoplay = false) {
+      if (!tracks[index]) return;
+      if (index !== selected) {
+        pause();
+        selected = index;
+        sourceFailed = false;
+        status.textContent = '';
+        media.src = driveMediaUrl(tracks[index], driveDownloadApi);
+        updateSelection();
+        showCompactStatus('Pausado');
+      }
+      if (autoplay) startPlayback();
+    }
+    function advance() {
+      const index = tracks.findIndex((track, i) => i > selected && !unavailable.has(track.id));
+      if (index < 0) {
+        pause();
+        showCompactStatus('');
+        return;
+      }
+      selectTrack(index, true);
+    }
+    function failTrack() {
+      const track = tracks[selected];
+      if (!track || sourceFailed) return;
+      sourceFailed = true;
+      unavailable.add(track.id);
+      const label = queue.children[selected]?.querySelector('small');
+      if (label) label.textContent = `${track.name} · No disponible`;
+      if (wantsPlayback) advance();
+      status.textContent = `No se pudo reproducir «${track.name}».`;
+    }
+    function startPlayback() {
+      if (!tracks.length) return;
+      if (selected < 0) selectTrack(0);
+      if (state.videoVisible) setVideoVisibility(false);
+      if (sourceFailed) {
+        sourceFailed = false;
+        media.load();
+      }
+      wantsPlayback = true;
+      showCompactStatus('');
+      updatePlayButtons();
+      status.textContent = '';
+      const request = ++playRequest;
+      clearTimeout(startTimeout);
+      startTimeout = setTimeout(failTrack, 15000);
+      media.play().catch((error) => {
+        if (request !== playRequest) return;
+        if (error.name === 'NotAllowedError') {
+          pause();
+          status.textContent = 'Pulsa Reproducir para continuar.';
+        } else failTrack();
+      });
+    }
+
+    async function loadQueue() {
+      if (loading) return;
+      loading = true;
+      requestedCatalog = true;
+      retry.classList.add('hidden');
+      const songs = state.songs;
+      const pending = songs.filter((song) => !catalog.has(song.id));
+      const folders = pending.values();
+      let checked = songs.length - pending.length;
+      status.textContent = '';
+      const showProgress = (text) => {
+        const progress = selected < 0 ? trackTitle : status;
+        if (progress === trackTitle) trackTitle.classList.add('is-loading');
+        progress.textContent = text;
+      };
+      showProgress('Buscando pistas…');
+      async function scanFolders() {
+        for (const song of folders) {
+          try {
+            const songName = formatSongName(song.name);
+            const songTracks = [];
+            const descendants = [song.id];
+            for (const folderId of descendants) {
+              const files = await driveList(`'${folderId}' in parents and trashed = false`, 'files(id,name,mimeType)');
+              for (const file of files) {
+                if (file.mimeType === 'application/vnd.google-apps.folder') descendants.push(file.id);
+                else if (isMedia(file)) songTracks.push({ ...file, songName });
+              }
+            }
+            catalog.set(song.id, songTracks);
+          } catch {
+            // Un fallo de una carpeta no impide cargar las demás.
+          }
+          checked++;
+          if (checked % 10 === 0) showProgress(`Buscando pistas… ${checked} de ${songs.length}`);
+        }
+      }
+      await Promise.all(Array.from({ length: Math.min(6, pending.length) }, scanFolders));
+      const activeId = tracks[selected]?.id;
+      tracks = songs.flatMap((song) => catalog.get(song.id) ?? []);
+      selected = tracks.findIndex((track) => track.id === activeId);
+      if (activeId && selected < 0) {
+        pause();
+        media.removeAttribute('src');
+        media.load();
+      }
+      queue.innerHTML = tracks.map((track, index) => {
+        const name = unavailable.has(track.id) ? `${track.name} · No disponible` : track.name;
+        return `<li><button type="button" data-track="${index}"><span>${esc(track.songName)}</span><small>${esc(name)}</small></button></li>`;
+      }).join('');
+      updateSelection();
+      const failed = songs.filter((song) => !catalog.has(song.id)).length;
+      retry.classList.toggle('hidden', failed === 0);
+      status.textContent = failed ? `No se pudieron revisar ${failed} de ${songs.length} carpetas.` : '';
+      loading = false;
+    }
+
+    function setExpanded(expanded) {
+      bar.classList.toggle('hidden', expanded);
+      panel.classList.toggle('hidden', !expanded);
+      open.setAttribute('aria-expanded', String(expanded));
+    }
+    open.addEventListener('click', () => {
+      setExpanded(true);
+      collapse.focus();
+      if (!requestedCatalog) loadQueue();
+    });
+    collapse.addEventListener('click', () => {
+      setExpanded(false);
+      open.focus();
+    });
+    for (const button of [play, compactPlay]) {
+      button.addEventListener('click', () => wantsPlayback ? pause() : startPlayback());
+    }
+    previous.addEventListener('click', () => selectTrack(selected - 1, wantsPlayback));
+    next.addEventListener('click', () => selectTrack(selected + 1, wantsPlayback));
+    stop.addEventListener('click', () => {
+      pause();
+      showCompactStatus('');
+      if (media.hasAttribute('src')) media.currentTime = 0;
+    });
+    volume.addEventListener('input', () => {
+      media.volume = Number(volume.value);
+      if (media.volume !== Number(volume.value)) {
+        volume.value = media.volume;
+        status.textContent = 'Ajusta el volumen con los controles del dispositivo.';
+      }
+    });
+    volume.addEventListener('wheel', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      const previousVolume = volume.value;
+      if (event.deltaY < 0) volume.stepUp();
+      else volume.stepDown();
+      if (volume.value !== previousVolume) volume.dispatchEvent(new Event('input', { bubbles: true }));
+    }, { passive: false });
+    retry.addEventListener('click', loadQueue);
+    queue.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-track]');
+      if (button) selectTrack(Number(button.dataset.track), true);
+    });
+    media.addEventListener('ended', () => { if (wantsPlayback) advance(); });
+    media.addEventListener('error', () => { if (media.error) failTrack(); });
+    media.addEventListener('waiting', () => { if (wantsPlayback) showCompactStatus(''); });
+    media.addEventListener('pause', () => {
+      if (wantsPlayback && media.paused && !media.ended && media.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) pause();
+    });
+    media.addEventListener('playing', () => {
+      clearTimeout(startTimeout);
+      if (!wantsPlayback || state.videoVisible) {
+        pause();
+        return;
+      }
+      showCompactStatus('Reproduciendo');
+      const track = tracks[selected];
+      if (track && unavailable.delete(track.id)) {
+        const label = queue.children[selected]?.querySelector('small');
+        if (label) label.textContent = track.name;
+      }
+    });
+    return {
+      show() {
+        root.classList.remove('hidden');
+        scheduleDock();
+      },
+      pauseForSong() {
+        pause();
+        setExpanded(false);
+      }
+    };
   }
   function renderAlphabet() {
     letterFilter.value = state.letter;
@@ -643,7 +925,7 @@
       state.docs = files
         .filter(isDoc)
         .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
-      state.mediaFiles = files.filter((file) => isVideo(file) || isAudio(file));
+      state.mediaFiles = files.filter(isMedia);
       const songName = formatSongName(song.name);
       $('songTitle').textContent = songName;
       $('folderLink').href = driveUrl(song.id);
@@ -666,6 +948,7 @@
     videoPanel.classList.toggle('hidden', !visible);
     videoButtons.forEach((button) => button.setAttribute('aria-expanded', String(visible)));
     if (visible) {
+      globalPlayer?.pauseForSong();
       setMedia(state.mediaFiles.find((f) => f.id === mediaChooser.value) || state.mediaFiles[0]);
       restoreVideoPosition();
     } else setMedia();
@@ -680,10 +963,14 @@
     videoSizeButton.querySelector('.material-icon').textContent = minimized ? 'add' : 'remove';
   }
   function positionVideo(left, top) {
+    const bar = $('globalPlayerBar');
+    const lowerEdge = !videoWidget.closest('.fullscreen-overlay') && bar?.offsetHeight
+      ? bar.getBoundingClientRect().top - 8
+      : innerHeight - 8;
     videoWidget.style.right = 'auto';
     videoWidget.style.bottom = 'auto';
     videoWidget.style.left = `${Math.max(8, Math.min(innerWidth - videoWidget.offsetWidth - 8, left))}px`;
-    videoWidget.style.top = `${Math.max(8, Math.min(innerHeight - videoWidget.offsetHeight - 8, top))}px`;
+    videoWidget.style.top = `${Math.max(8, Math.min(lowerEdge - videoWidget.offsetHeight, top))}px`;
   }
   function keepVideoInViewport() {
     if (!videoWidget.style.top || !videoWidget.offsetWidth) return;
@@ -942,6 +1229,7 @@
     const focused = document.activeElement;
     if (
       focused?.matches('input, select, textarea, .filter-trigger, .filter-menu button') ||
+      focused?.closest('#globalPlayer') ||
       focused?.isContentEditable
     ) return;
 
@@ -1026,6 +1314,7 @@
   });
   $('closeVideo').addEventListener('click', () => setVideoVisibility(false));
   videoButtons.forEach((button) => button.addEventListener('click', () => setVideoVisibility(!state.videoVisible)));
+  const globalPlayer = initGlobalPlayer();
   $('backToIndex').addEventListener('click', () => {
     if (history.state?.view === 'song' && history.state.fromIndex) {
       history.back();

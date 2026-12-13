@@ -149,7 +149,7 @@
               <label class="sort-wrap language-filter">
                 <span>Idioma:</span>
                 <select id="songLanguage">
-                  <option value="">Todas</option>
+                  <option value="">Todos</option>
                   <option value="es">Español</option>
                   <option value="en">Inglés</option>
                 </select>
@@ -423,6 +423,54 @@
         <button id="retry" class="button button-dark">Intentar de nuevo</button>
       </section>
     </main>
+    <aside id="globalPlayer" class="global-player hidden" aria-label="Reproductor global">
+      <div id="globalPlayerBar" class="global-player-bar">
+        <button id="globalPlayerCompactPlay" class="global-player-compact-play hidden" type="button" title="Reproducir" aria-label="Reproducir">
+          <span class="material-icon" aria-hidden="true">play_arrow</span>
+          <span class="global-player-compact-text">
+            <small class="global-player-compact-status"></small>
+            <span id="globalPlayerCompactTitle"></span>
+          </span>
+        </button>
+        <button id="globalPlayerOpen" class="global-player-open" type="button" aria-label="Abrir reproductor global" aria-controls="globalPlayerPanel" aria-expanded="false">
+          <span class="material-icon" aria-hidden="true">play_arrow</span>
+        </button>
+      </div>
+      <section id="globalPlayerPanel" class="global-player-panel hidden" aria-labelledby="globalPlayerHeading">
+        <div class="global-player-heading">
+          <h2 id="globalPlayerHeading">Reproductor global</h2>
+          <button id="globalPlayerCollapse" class="icon-button" type="button" title="Minimizar reproductor" aria-label="Minimizar reproductor">
+            <span class="material-icon" aria-hidden="true">remove</span>
+          </button>
+        </div>
+        <div class="global-player-track">
+          <div id="globalTrackTitle" aria-live="polite"></div>
+          <span id="globalTrackFile"></span>
+        </div>
+        <video id="globalPlayerMedia" class="global-player-video hidden" preload="none" playsinline aria-label="Video de la pista actual"></video>
+        <div class="global-player-controls" role="group" aria-label="Controles de reproducción">
+          <button id="globalPlayerPrevious" class="icon-button" type="button" title="Pista anterior" aria-label="Pista anterior" disabled>
+            <span class="material-icon" aria-hidden="true">skip_previous</span>
+          </button>
+          <button id="globalPlayerPlay" class="button button-dark" type="button" title="Reproducir" aria-label="Reproducir" disabled>
+            <span class="material-icon" aria-hidden="true">play_arrow</span>
+          </button>
+          <button id="globalPlayerStop" class="icon-button" type="button" title="Detener" aria-label="Detener" disabled>
+            <span class="material-icon" aria-hidden="true">stop</span>
+          </button>
+          <button id="globalPlayerNext" class="icon-button" type="button" title="Pista siguiente" aria-label="Pista siguiente" disabled>
+            <span class="material-icon" aria-hidden="true">skip_next</span>
+          </button>
+          <label class="global-player-volume" title="Volumen">
+            <span class="material-icon" aria-hidden="true">volume_up</span>
+            <input id="globalPlayerVolume" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="Volumen" />
+          </label>
+        </div>
+        <p id="globalPlayerStatus" class="global-player-status" role="status"></p>
+        <button id="globalPlayerRetry" class="button button-quiet hidden" type="button">Reintentar carga</button>
+        <ol id="globalPlayerQueue" class="global-player-queue" aria-label="Lista de reproducción"></ol>
+      </section>
+    </aside>
     <footer>
       <span class="footer-item">
         <span class="material-icon" aria-hidden="true">lightbulb_2</span>

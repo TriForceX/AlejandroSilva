@@ -942,7 +942,7 @@ button,a,select {
 .video-screen {
   position: relative;
   aspect-ratio: 16/9;
-  max-height: max(48px, calc(100dvh - 2 * var(--video-inset) - 58px));
+  max-height: max(48px, calc(100dvh - var(--video-inset) - var(--video-bottom) - 58px));
   background: #111;
 }
 
@@ -1190,12 +1190,13 @@ body > footer {
 
 .video-widget {
   --video-inset: 22px;
+  --video-bottom: max(var(--video-inset), var(--song-player-bottom, 0px));
   position: fixed;
   z-index: 120;
   width: min(440px, calc(100vw - 2 * var(--video-inset)));
   right: var(--video-inset);
-  bottom: var(--video-inset);
-  max-height: min(560px, calc(100dvh - 2 * var(--video-inset)));
+  bottom: var(--video-bottom);
+  max-height: min(560px, calc(100dvh - var(--video-inset) - var(--video-bottom)));
   overflow: auto;
 }
 
@@ -1222,7 +1223,226 @@ body > footer {
   cursor: pointer;
 }
 
+body:has(> .global-player:not(.hidden)) {
+  --global-player-bar-height: 48px;
+  --global-player-bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--player-footer-overlap, 0px));
+  --song-player-bottom: calc(var(--global-player-bottom) + var(--global-player-bar-height) + 8px);
+}
+
+.global-player {
+  position: fixed;
+  inset-inline-end: max(12px, env(safe-area-inset-right));
+  bottom: var(--global-player-bottom, 12px);
+  z-index: 110;
+  max-width: calc(100% - 28px);
+}
+
+.global-player-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--green);
+  box-shadow: 0 6px 20px #1f292336;
+}
+
+.global-player-bar button {
+  min-width: 42px;
+  height: calc(var(--global-player-bar-height) - 6px);
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.global-player-bar button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: -2px;
+}
+
+.global-player-bar button:hover {
+  background: #ffffff25;
+}
+
+.global-player-open,
+.global-player-compact-play {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 6px;
+  padding: 0 10px;
+}
+
+.global-player-open > .material-icon {
+  font-size: 28px;
+}
+
+.global-player-open {
+  width: 42px;
+  padding: 0;
+}
+
+.global-player-compact-play:not(.hidden) + .global-player-open > .material-icon {
+  font-size: 20px;
+}
+
+.global-player-compact-text {
+  min-width: 0;
+  text-align: start;
+}
+
+.global-player-compact-status {
+  display: block;
+  font-size: 12px;
+  line-height: 1.1;
+}
+
+.global-player-compact-status:empty {
+  display: none;
+}
+
+#globalPlayerCompactTitle {
+  display: block;
+  max-width: min(220px, 51vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.global-player-panel {
+  display: grid;
+  gap: 10px;
+  width: min(360px, calc(100vw - 32px));
+  max-height: min(680px, calc(100dvh - var(--global-player-bottom, 12px) - 12px));
+  padding: 12px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 28px #1f292330;
+}
+
+.global-player-heading,
+.global-player-controls,
+.global-player-volume {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.global-player-heading {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+  margin-bottom: -2px;
+}
+
+.global-player-heading h2 {
+  margin: 0;
+  font: 700 20px var(--serif);
+  color: var(--green);
+}
+
+.global-player-track {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+
+#globalTrackTitle {
+  color: var(--green-light);
+  font-weight: 700;
+}
+
+#globalTrackTitle.is-loading {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.global-player-track span,
+.global-player-status,
+.global-player-queue small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.global-player-video {
+  display: block;
+  width: 100%;
+  max-height: min(160px, 25dvh);
+  border-radius: 5px;
+  background: #111;
+  object-fit: contain;
+}
+
+.global-player-controls .icon-button {
+  flex: 0 0 auto;
+}
+
+.global-player-controls button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.global-player-volume {
+  flex: 1;
+  min-width: 0;
+  margin-inline-start: 4px;
+}
+
+.global-player-volume input {
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--green);
+}
+
+.global-player-status {
+  margin: 0;
+}
+
+.global-player-status:empty,
+.global-player-queue:empty {
+  display: none;
+}
+
+.global-player-queue {
+  max-height: min(220px, 30dvh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.global-player-queue button {
+  display: grid;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.global-player-queue button:is(:hover, [aria-current='true']) {
+  background: #edf2e9;
+}
+
+@media print {
+  .global-player {
+    display: none;
+  }
+}
+
 .fullscreen-overlay {
+  --song-player-bottom: 0px;
   display: none;
   position: fixed;
   inset: 0;

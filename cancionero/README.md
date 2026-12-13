@@ -32,6 +32,12 @@ En pantalla completa, puedes ajustar el zoom del documento Word pellizcando sobr
 
 Puedes arrastrar el reproductor desde el título, la zona libre de su cabecera o el botón **Mover reproductor**. Si el título es un selector, un clic abre la lista de archivos. Con el botón de mover enfocado también puedes usar las teclas de flecha. Si el reproductor estaba minimizado, vuelve a su tamaño normal al cambiar de canción o de archivo.
 
+El botón flotante de la esquina inferior derecha abre el **Reproductor global**. Al abrirlo por primera vez, consulta las carpetas de las canciones y sus subcarpetas para reunir los audios y videos. La lista permite elegir una pista, avanzar, retroceder, reproducir, pausar, detener y ajustar el volumen. Al terminar una pista pasa a la siguiente. Los archivos que el navegador no logra reproducir directamente se marcan y se saltan durante la reproducción continua.
+
+Al minimizar el panel con una pista seleccionada, el título alterna entre reproducir y pausar. El botón **+** vuelve a abrir el panel. La música sigue al cambiar entre el índice y el detalle. Si abres el reproductor de una canción, el global se minimiza y se pausa en la posición actual para que puedas retomarlo manualmente.
+
+El volumen inicial del reproductor global es del 50 %. También puedes ajustarlo con la rueda del ratón sobre la barra.
+
 ## Abrir en VS Code
 
 1. Si ya tienes `config.js`, conserva ese archivo. Si falta, sigue los pasos de configuración de Drive más abajo.
