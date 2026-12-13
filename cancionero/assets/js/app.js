@@ -842,10 +842,17 @@
     });
   if (wordPages) new ResizeObserver(layoutWordPages).observe(wordPages);
   wideWordPreview.addEventListener('change', layoutWordPages);
-  $('editFile').addEventListener('click', () => {
-    $('editModal').classList.remove('hidden');
-    $('confirmEditReload').focus();
-  });
+  const editModalTitle = $('editModalTitle');
+  for (const [id, title] of [
+    ['editFile', editModalTitle.textContent],
+    ['folderLink', 'Carpeta abierta en otra pestaña']
+  ]) {
+    $(id).addEventListener('click', () => {
+      editModalTitle.textContent = title;
+      $('editModal').classList.remove('hidden');
+      $('confirmEditReload').focus();
+    });
+  }
   printFile?.addEventListener('click', () => {
     if ($('documentArea').querySelector('#wordPreview:not(.hidden)')) {
       window.print();
