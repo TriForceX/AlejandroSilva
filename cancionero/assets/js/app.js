@@ -16,7 +16,7 @@
     letter: '',
     language: '',
     docs: [],
-    videos: [],
+    mediaFiles: [],
     videoVisible: false,
     sort: 'asc',
     query: ''
@@ -78,7 +78,10 @@
         ? `https://docs.google.com/document/d/${f.id}/edit`
         : `https://drive.google.com/file/d/${f.id}/view`);
   const isVideo = (f) =>
-    f.mimeType?.startsWith('video/') || /\.(mp4|mov|m4v|webm|avi|mpeg|mpg)$/i.test(f.name);
+    f.mimeType?.startsWith('video/') || /\.(mp4|mov|m4v|webm|avi|mpeg|mpg|ogv|mkv)$/i.test(f.name);
+  const isAudio = (f) =>
+    f.mimeType?.startsWith('audio/') ||
+    (!f.mimeType?.startsWith('video/') && /\.(mp3|m4a|aac|wav|flac|ogg|oga|opus|wma|aiff?|amr|m4b|midi?|weba)$/i.test(f.name));
   const isDocx = (f) =>
     f.mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || /\.docx$/i.test(f.name);
   const isDoc = (f) =>
@@ -552,39 +555,8 @@
     $('fullscreenFileName').textContent = file.name;
     if (useWordViewer) loadWordPreview(file, documentRequest.signal);
   }
-  function setVideo(file) {
-    const player = $('videoPlayer');
-    const frame = $('videoFrame');
-    const status = $('videoStatus');
-    clearTimeout(videoLoadTimeout);
-    frame?.removeAttribute('src');
-    frame?.classList.add('hidden');
-    status?.classList.add('hidden');
-    const title = $('videoTitle');
-    if (title) title.textContent = file?.name ?? 'Video';
-    $('openVideo').href = file ? editUrl(file) : '#';
-
-    function showDriveVideo() {
-      clearTimeout(videoLoadTimeout);
-      status?.classList.add('hidden');
-      if (player) {
-        player.onerror = null;
-        player.oncanplay = null;
-        player.pause();
-        player.removeAttribute('src');
-        player.load();
-        player.classList.add('hidden');
-      }
-      if (file && frame) {
-        frame.src = previewUrl(file);
-        frame.classList.remove('hidden');
-      }
-    }
-    if (!file || !player) {
-      showDriveVideo();
-      return;
-    }
-
+  function resetMediaPlayer(player) {
+    if (!player) return;
     player.onerror = null;
     player.oncanplay = null;
     player.pause();
@@ -592,15 +564,57 @@
       player.removeAttribute('src');
       player.load();
     }
-    keepVideoInViewport();
+    player.classList.add('hidden');
+  }
+  function setMedia(file) {
+    const video = $('videoPlayer');
+    const audio = $('audioPlayer');
+    const frame = $('videoFrame');
+    const screen = frame?.parentElement;
+    const status = $('videoStatus');
+    clearTimeout(mediaLoadTimeout);
+    resetMediaPlayer(video);
+    resetMediaPlayer(audio);
+    frame?.removeAttribute('src');
+    frame?.classList.add('hidden');
+    screen?.classList.remove('is-audio');
+    status?.classList.add('hidden');
+    const name = file?.name ?? 'Reproductor';
+    const title = $('videoTitle');
+    if (title) title.textContent = name;
+    if (mediaChooserLabel) mediaChooserLabel.textContent = name;
+    mediaChooserMenu?.syncValue();
+    if (!file) return;
+    setVideoMinimized(false);
+
+    const audioFile = isAudio(file);
+    const player = audioFile ? audio : video;
+    function showDriveMedia() {
+      clearTimeout(mediaLoadTimeout);
+      resetMediaPlayer(player);
+      status?.classList.add('hidden');
+      screen?.classList.remove('is-audio');
+      if (frame) {
+        frame.src = previewUrl(file);
+        frame.classList.remove('hidden');
+      }
+      keepVideoInViewport();
+    }
+    if (!player) {
+      showDriveMedia();
+      return;
+    }
+
+    screen?.classList.toggle('is-audio', audioFile);
     player.classList.remove('hidden');
     status?.classList.remove('hidden');
-    player.onerror = showDriveVideo;
+    keepVideoInViewport();
+    player.onerror = showDriveMedia;
     player.oncanplay = () => {
-      clearTimeout(videoLoadTimeout);
+      clearTimeout(mediaLoadTimeout);
       status?.classList.add('hidden');
     };
-    videoLoadTimeout = setTimeout(showDriveVideo, 15000);
+    mediaLoadTimeout = setTimeout(showDriveMedia, 15000);
     player.src = driveMediaUrl(file, driveDownloadApi);
     player.play().catch(() => {});
   }
@@ -610,6 +624,7 @@
       request === songRequest && new URLSearchParams(location.search).get('song') === id;
     if (documentRequest) setDocument();
     if (state.videoVisible) setVideoVisibility(false);
+    setVideoMinimized(false);
     setLoading('Abriendo la canción…');
     try {
       const songIndex = state.songs.findIndex((s) => s.id === id);
@@ -628,7 +643,7 @@
       state.docs = files
         .filter(isDoc)
         .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
-      state.videos = files.filter(isVideo);
+      state.mediaFiles = files.filter((file) => isVideo(file) || isAudio(file));
       const songName = formatSongName(song.name);
       $('songTitle').textContent = songName;
       $('folderLink').href = driveUrl(song.id);
@@ -637,9 +652,10 @@
       setChooser(fileChooser, state.docs, setDocument);
       fileChooserMenu?.updateOptions();
       setDocument(state.docs[0]);
-      setChooser($('videoChooser'), state.videos, setVideo);
-      if (videoPanel !== videoWidget) videoWidget.classList.toggle('hidden', !state.videos.length);
-      videoButtons.forEach((button) => button.classList.toggle('hidden', !state.videos.length));
+      setChooser(mediaChooser, state.mediaFiles, setMedia);
+      mediaChooserMenu?.updateOptions();
+      if (videoPanel !== videoWidget) videoWidget.classList.toggle('hidden', !state.mediaFiles.length);
+      videoButtons.forEach((button) => button.classList.toggle('hidden', !state.mediaFiles.length));
       showView('songView', songName);
     } catch (e) {
       if (isCurrent()) showError('No se pudo abrir la canción', e.message);
@@ -650,14 +666,13 @@
     videoPanel.classList.toggle('hidden', !visible);
     videoButtons.forEach((button) => button.setAttribute('aria-expanded', String(visible)));
     if (visible) {
-      setVideoMinimized(false);
+      setMedia(state.mediaFiles.find((f) => f.id === mediaChooser.value) || state.mediaFiles[0]);
       restoreVideoPosition();
-      setVideo(state.videos.find((f) => f.id === $('videoChooser').value) || state.videos[0]);
-    } else setVideo();
+    } else setMedia();
   }
   function setVideoMinimized(minimized) {
     if (!videoContent || !videoSizeButton) return;
-    const label = minimized ? 'Maximizar video' : 'Minimizar video';
+    const label = minimized ? 'Maximizar reproductor' : 'Minimizar reproductor';
     videoContent.classList.toggle('hidden', minimized);
     videoSizeButton.title = label;
     videoSizeButton.setAttribute('aria-label', label);
@@ -682,33 +697,52 @@
     } catch {}
   }
   const videoHandle = $('videoDragHandle'),
+    videoHeader = videoHandle.closest('.video-heading') ?? videoHandle,
     videoWidget = $('videoWidget'),
     videoPanel = $('videoCard') ?? videoWidget,
     videoContent = $('videoContent'),
     videoSizeButton = $('toggleVideoSize'),
     videoButtons = [$('showVideo'), $('showFullscreenVideo')].filter(Boolean);
-  let videoLoadTimeout;
+  let mediaLoadTimeout;
   let videoDrag = null;
+  let suppressDragClick = false;
   videoSizeButton?.addEventListener('click', () => {
     if (!videoContent) return;
     const { left, top } = videoWidget.getBoundingClientRect();
     setVideoMinimized(!videoContent.classList.contains('hidden'));
     positionVideo(left, top);
   });
-  videoHandle.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, select, a')) return;
-    const rect = videoWidget.getBoundingClientRect();
-    videoDrag = { offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top };
-    videoHandle.setPointerCapture(e.pointerId);
-    e.preventDefault();
-  });
-  videoHandle.addEventListener('pointermove', (e) => {
-    if (!videoDrag) return;
-    positionVideo(e.clientX - videoDrag.offsetX, e.clientY - videoDrag.offsetY);
-  });
-  const saveVideoPosition = () => {
-    if (!videoDrag) return;
+  videoHeader.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    suppressDragClick = false;
     videoDrag = null;
+    if (e.target.closest('.filter-menu')) return;
+    const control = e.target.closest('button, select, a, .file-select');
+    if (control && control !== videoHandle && !control.closest('.video-heading-title .file-select')) return;
+    const { left, top } = videoWidget.getBoundingClientRect();
+    videoDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, left, top, moved: false };
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (videoDrag?.id !== e.pointerId || e.buttons === 0) return;
+    const dx = e.clientX - videoDrag.x;
+    const dy = e.clientY - videoDrag.y;
+    if (!videoDrag.moved) {
+      if (Math.hypot(dx, dy) < 4) return;
+      videoHeader.setPointerCapture(e.pointerId);
+      videoDrag.moved = true;
+      suppressDragClick = true;
+      videoHeader.classList.add('is-dragging');
+    }
+    e.preventDefault();
+    positionVideo(videoDrag.left + dx, videoDrag.top + dy);
+  });
+  videoHeader.addEventListener('click', (e) => {
+    if (!suppressDragClick || e.detail === 0) return;
+    suppressDragClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  const saveVideoPosition = () => {
     const rect = videoWidget.getBoundingClientRect();
     try {
       localStorage.setItem(
@@ -717,8 +751,27 @@
       );
     } catch {}
   };
-  videoHandle.addEventListener('pointerup', saveVideoPosition);
-  videoHandle.addEventListener('pointercancel', saveVideoPosition);
+  const finishVideoDrag = (e) => {
+    if (videoDrag?.id !== e.pointerId) return;
+    if (videoDrag.moved) saveVideoPosition();
+    videoDrag = null;
+    videoHeader.classList.remove('is-dragging');
+  };
+  window.addEventListener('pointerup', finishVideoDrag);
+  window.addEventListener('pointercancel', finishVideoDrag);
+  videoHeader.addEventListener('lostpointercapture', (e) => {
+    if (e.target === videoHeader) finishVideoDrag(e);
+  });
+  videoHandle.addEventListener('keydown', (e) => {
+    if (e.target !== videoHandle || e.altKey || e.ctrlKey || e.metaKey) return;
+    const offsets = { ArrowUp: [0, -16], ArrowDown: [0, 16], ArrowLeft: [-16, 0], ArrowRight: [16, 0] };
+    if (!Object.hasOwn(offsets, e.key)) return;
+    const [x, y] = offsets[e.key];
+    const { left, top } = videoWidget.getBoundingClientRect();
+    e.preventDefault();
+    positionVideo(left + x, top + y);
+    saveVideoPosition();
+  });
   window.addEventListener('resize', keepVideoInViewport);
 
   const fullscreenOverlay = $('fullscreenOverlay');
@@ -947,6 +1000,9 @@
   const fileChooser = $('fileChooser');
   const fileChooserLabel = $('fileChooserLabel');
   const fileChooserMenu = supportsPopover && fileChooserLabel ? addDesktopSelect(fileChooser, desktop) : null;
+  const mediaChooser = $('videoChooser');
+  const mediaChooserLabel = $('mediaChooserLabel');
+  const mediaChooserMenu = supportsPopover && mediaChooserLabel ? addDesktopSelect(mediaChooser, desktop) : null;
   if (supportsPopover) {
     for (const id of ['songLanguage', 'sortOrder']) {
       desktopFilterUpdates.push(addDesktopSelect($(id), desktop).syncValue);

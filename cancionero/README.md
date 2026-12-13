@@ -26,6 +26,12 @@ En pantalla completa, puedes ajustar el zoom del documento Word pellizcando sobr
 
 **Imprimir**, a la izquierda de **Maximizar**, aparece cuando el Cancionero termina de cargar un `.docx` en su propio visor. Abre el diálogo del navegador con el contenido del documento y sin los encabezados y pies automáticos. Para imprimir un archivo que se muestra en el visor genérico, usa **Editar** para abrirlo en Drive.
 
+## Reproductor de audio y video
+
+**Reproductor** aparece cuando la canción tiene audio o video, también en pantalla completa. El panel flotante muestra los controles del archivo activo y recurre al visor de Drive si falla la reproducción directa. Si hay varios archivos, el título del panel funciona como selector, con el menú del Cancionero en escritorio y el selector nativo en móvil.
+
+Puedes arrastrar el reproductor desde el título, la zona libre de su cabecera o el botón **Mover reproductor**. Si el título es un selector, un clic abre la lista de archivos. Con el botón de mover enfocado también puedes usar las teclas de flecha. Si el reproductor estaba minimizado, vuelve a su tamaño normal al cambiar de canción o de archivo.
+
 ## Abrir en VS Code
 
 1. Si ya tienes `config.js`, conserva ese archivo. Si falta, sigue los pasos de configuración de Drive más abajo.

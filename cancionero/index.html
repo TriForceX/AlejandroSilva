@@ -243,9 +243,9 @@
                   <span class="material-icon document-icon" aria-hidden="true">description</span>
                   <span id="documentLabel">Documento</span>
                 </div>
-                <label class="sort-wrap document-select">
+                <label class="sort-wrap file-select">
                   <span class="material-icon document-icon" aria-hidden="true">description</span>
-                  <span id="fileChooserLabel" aria-hidden="true"></span>
+                  <span id="fileChooserLabel" class="file-select-value" aria-hidden="true"></span>
                   <select id="fileChooser" class="hidden" aria-label="Elegir documento"></select>
                   <span class="material-icon select-arrow" aria-hidden="true">expand_more</span>
                 </label>
@@ -280,12 +280,12 @@
                   id="showVideo"
                   class="button button-video hidden"
                   type="button"
-                  aria-label="Video"
+                  aria-label="Reproductor"
                   aria-controls="videoWidget"
                   aria-expanded="false"
                 >
                   <span class="material-icon" aria-hidden="true">play_arrow</span>
-                  <span>Video</span>
+                  <span>Reproductor</span>
                 </button>
                 <button id="printFile" class="button button-fullscreen hidden" type="button" aria-label="Imprimir" title="Imprimir">
                   <span class="material-icon" aria-hidden="true">print</span>
@@ -325,51 +325,57 @@
           </article>
         </div>
         <aside id="videoWidget" class="video-widget video-card hidden">
-          <div id="videoDragHandle" class="video-heading">
-            <span class="material-icon video-icon" aria-hidden="true">play_arrow</span>
-            <div>
-              <strong id="videoTitle">Video</strong>
-              <small>Arrastra aquí para mover</small>
+          <div class="video-heading">
+            <div class="video-heading-title">
+              <span class="video-name">
+                <span class="material-icon video-icon" aria-hidden="true">play_arrow</span>
+                <strong id="videoTitle">Reproductor</strong>
+              </span>
+              <label class="sort-wrap file-select">
+                <span class="material-icon video-icon" aria-hidden="true">play_arrow</span>
+                <span id="mediaChooserLabel" class="file-select-value" aria-hidden="true"></span>
+                <select id="videoChooser" class="hidden" aria-label="Elegir audio o video"></select>
+                <span class="material-icon select-arrow" aria-hidden="true">expand_more</span>
+              </label>
             </div>
-            <span class="file-picker">
-              <select
-                id="videoChooser"
-                class="file-chooser hidden"
-                aria-label="Elegir video"
-              ></select>
-              <span class="material-icon" aria-hidden="true">expand_more</span>
-            </span>
+            <button
+              id="videoDragHandle"
+              class="icon-button video-move"
+              type="button"
+              title="Arrastra para mover el reproductor"
+              aria-label="Mover reproductor"
+              aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
+            >
+              <span class="material-icon" aria-hidden="true">zoom_out_map</span>
+            </button>
             <button
               id="toggleVideoSize"
               class="icon-button"
               type="button"
-              title="Minimizar video"
-              aria-label="Minimizar video"
+              title="Minimizar reproductor"
+              aria-label="Minimizar reproductor"
               aria-controls="videoContent"
               aria-expanded="true"
             >
               <span class="material-icon" aria-hidden="true">remove</span>
             </button>
-            <button id="closeVideo" class="icon-button video-close" aria-label="Cerrar video">
+            <button id="closeVideo" class="icon-button video-close" aria-label="Cerrar reproductor">
               <span class="material-icon" aria-hidden="true">close</span>
             </button>
           </div>
           <div id="videoContent">
             <div class="video-screen">
               <video id="videoPlayer" aria-label="Video de la canción" controls playsinline></video>
+              <audio id="audioPlayer" class="hidden" aria-label="Audio de la canción" controls></audio>
               <iframe
                 id="videoFrame"
                 class="hidden"
-                title="Video de la canción"
+                title="Reproductor de Drive"
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowfullscreen
               ></iframe>
-              <div id="videoStatus" class="video-status hidden" role="status">Cargando video…</div>
+              <div id="videoStatus" class="video-status hidden" role="status">Cargando archivo…</div>
             </div>
-            <a id="openVideo" class="video-open" target="_blank" rel="noopener">
-              <span class="material-icon" aria-hidden="true">open_in_new</span>
-              <span>Abrir video en Drive</span>
-            </a>
           </div>
         </aside>
         <section
@@ -387,12 +393,12 @@
                 id="showFullscreenVideo"
                 class="button button-video hidden"
                 type="button"
-                aria-label="Video"
+                aria-label="Reproductor"
                 aria-controls="videoWidget"
                 aria-expanded="false"
               >
                 <span class="material-icon" aria-hidden="true">play_arrow</span>
-                <span>Video</span>
+                <span>Reproductor</span>
               </button>
               <button id="exitFullscreen" class="button button-accent">
                 <span class="material-icon" aria-hidden="true">fullscreen_exit</span>
