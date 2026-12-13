@@ -34,7 +34,7 @@ Puedes arrastrar el reproductor desde el título, la zona libre de su cabecera o
 
 El botón flotante de la esquina inferior derecha abre el **Reproductor global**. Al abrirlo por primera vez, consulta las carpetas de las canciones y sus subcarpetas para reunir los audios y videos. La lista permite elegir una pista, avanzar, retroceder, reproducir, pausar, detener y ajustar el volumen. Al terminar una pista pasa a la siguiente. Los archivos que el navegador no logra reproducir directamente se marcan y se saltan durante la reproducción continua.
 
-Al minimizar el panel con una pista seleccionada, el título alterna entre reproducir y pausar. El botón **+** vuelve a abrir el panel. La música sigue al cambiar entre el índice y el detalle. Si abres el reproductor de una canción, el global se minimiza y se pausa en la posición actual para que puedas retomarlo manualmente.
+Al minimizar el panel con una pista seleccionada, el título alterna entre reproducir y pausar. El botón **+** vuelve a abrir el panel. **Detener** quita la selección y vuelve a **Elige una pista** con la lista abierta. Si minimizas en ese estado, aparece el botón circular de reproducción. La música sigue al cambiar entre el índice y el detalle. Si abres el reproductor de una canción, el global se minimiza y se pausa en la posición actual para que puedas retomarlo manualmente.
 
 El volumen inicial del reproductor global es del 50 %. También puedes ajustarlo con la rueda del ratón sobre la barra.
 

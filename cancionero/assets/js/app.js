@@ -398,9 +398,12 @@
     previous.addEventListener('click', () => selectTrack(selected - 1, wantsPlayback));
     next.addEventListener('click', () => selectTrack(selected + 1, wantsPlayback));
     stop.addEventListener('click', () => {
+      selected = -1;
       pause();
-      showCompactStatus('');
-      if (media.hasAttribute('src')) media.currentTime = 0;
+      media.removeAttribute('src');
+      media.load();
+      updateSelection();
+      play.focus();
     });
     volume.addEventListener('input', () => {
       media.volume = Number(volume.value);
@@ -447,7 +450,7 @@
         scheduleDock();
       },
       pauseForSong() {
-        pause();
+        if (wantsPlayback) pause();
         setExpanded(false);
       }
     };
