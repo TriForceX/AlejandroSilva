@@ -20,6 +20,8 @@ El visor de documentos incrustado de Drive puede mostrar un botón de ventana em
 
 En el detalle de una canción, **Editar** y **Abrir carpeta en Drive** muestran un aviso con la opción **Aceptar y actualizar** para recargar la canción al volver de Drive.
 
+Si una canción tiene varios documentos, el nombre completo del archivo actual funciona como selector. En escritorio el menú usa el mismo estilo que los filtros del índice y en móvil se abre el selector nativo.
+
 En pantalla completa, puedes ajustar el zoom del documento Word pellizcando sobre la hoja en una pantalla táctil o con el trackpad. El porcentaje se actualiza en la barra del visor. También puedes usar Ctrl y la rueda del ratón sobre el documento.
 
 **Imprimir**, a la izquierda de **Maximizar**, aparece cuando el Cancionero termina de cargar un `.docx` en su propio visor. Abre el diálogo del navegador con el contenido del documento y sin los encabezados y pies automáticos. Para imprimir un archivo que se muestra en el visor genérico, usa **Editar** para abrirlo en Drive.

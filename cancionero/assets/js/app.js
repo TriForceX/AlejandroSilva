@@ -225,47 +225,33 @@
     lastWheelPageAt = timeStamp;
     scrollSongPage(Math.sign(deltaY));
   }
-  function addDesktopFilter(select, desktop) {
+  function addDesktopSelect(select, desktop) {
     const nativeFilter = select.closest('label');
-    const label = nativeFilter.querySelector('span').cloneNode(true);
+    const leading = nativeFilter.querySelector('span').cloneNode(true);
+    const label = select.getAttribute('aria-label') || leading.textContent;
     const value = document.createElement('span');
     value.className = 'filter-trigger-value';
     const trigger = document.createElement('button');
     trigger.type = 'button';
-    trigger.className = 'sort-wrap filter-trigger';
+    trigger.className = `${nativeFilter.className} filter-trigger`;
     trigger.setAttribute('aria-haspopup', 'menu');
     trigger.setAttribute('aria-expanded', 'false');
-    trigger.append(label, value, nativeFilter.querySelector('.select-arrow').cloneNode(true));
+    trigger.append(leading, value, nativeFilter.querySelector('.select-arrow').cloneNode(true));
 
     const menu = document.createElement('div');
     menu.id = `${select.id}Menu`;
     menu.className = 'filter-menu';
     menu.popover = 'auto';
     menu.setAttribute('role', 'menu');
-    menu.setAttribute('aria-label', label.textContent);
+    menu.setAttribute('aria-label', label);
     trigger.setAttribute('popovertarget', menu.id);
 
-    const items = Array.from(select.options, (option) => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.tabIndex = -1;
-      item.textContent = option.label;
-      item.setAttribute('role', 'menuitemradio');
-      item.addEventListener('click', () => {
-        menu.hidePopover();
-        trigger.focus();
-        if (select.value === option.value) return;
-        select.value = option.value;
-        select.dispatchEvent(new Event('change', { bubbles: true }));
-      });
-      menu.append(item);
-      return item;
-    });
+    let items = [];
     nativeFilter.after(trigger, menu);
 
     const syncValue = () => {
-      value.textContent = select.selectedOptions[0].label;
-      trigger.setAttribute('aria-label', `${label.textContent} ${value.textContent}`);
+      value.textContent = select.selectedOptions[0]?.label ?? '';
+      trigger.setAttribute('aria-label', `${label} ${value.textContent}`.trim());
       items.forEach((item, index) => {
         item.setAttribute('aria-checked', String(index === select.selectedIndex));
       });
@@ -275,15 +261,38 @@
     };
     const updateMode = () => {
       closeMenu();
-      nativeFilter.classList.toggle('hidden', desktop.matches);
-      trigger.classList.toggle('hidden', !desktop.matches);
+      const useMenu = desktop.matches && !select.classList.contains('hidden');
+      nativeFilter.classList.toggle('hidden', useMenu);
+      trigger.classList.toggle('hidden', !useMenu);
+    };
+
+    const updateOptions = () => {
+      updateMode();
+      items = Array.from(select.options, (option) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.tabIndex = -1;
+        item.textContent = option.label;
+        item.setAttribute('role', 'menuitemradio');
+        item.addEventListener('click', () => {
+          menu.hidePopover();
+          trigger.focus();
+          if (select.value === option.value) return;
+          select.value = option.value;
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        return item;
+      });
+      menu.replaceChildren(...items);
+      syncValue();
     };
 
     const positionMenu = () => {
       const { left, top, bottom, width } = trigger.getBoundingClientRect();
       const menuWidth = Math.max(100, width);
       const below = window.innerHeight - bottom;
-      const opensUp = below < items.length * 30 + 18 && top > below;
+      const menuHeight = menu.scrollHeight || items.length * 30 + 10;
+      const opensUp = below < menuHeight + 8 && top > below;
       menu.style.left = `${Math.min(left, document.documentElement.clientWidth - menuWidth - 4)}px`;
       menu.style.width = `${menuWidth}px`;
       menu.style.top = opensUp ? 'auto' : `${bottom + 4}px`;
@@ -297,7 +306,8 @@
     });
     menu.addEventListener('toggle', (event) => {
       if (event.newState !== 'open') return;
-      items[select.selectedIndex].focus({ preventScroll: true });
+      positionMenu();
+      items[select.selectedIndex]?.focus({ preventScroll: true });
       document.fonts.ready.then(() => {
         if (menu.matches(':popover-open')) positionMenu();
       });
@@ -328,9 +338,8 @@
     desktop.addEventListener('change', updateMode);
     window.addEventListener('scroll', closeMenu);
     window.addEventListener('resize', closeMenu);
-    syncValue();
-    updateMode();
-    return syncValue;
+    updateOptions();
+    return { syncValue, updateOptions };
   }
 
   function renderIndex(scrollLeft = 0) {
@@ -528,17 +537,17 @@
     $('documentLoading').classList.toggle('hidden', !file);
     $('documentEmpty').classList.toggle('hidden', Boolean(file));
     $('editFile').classList.toggle('hidden', !file);
+    const fileName = file?.name ?? 'Sin documento';
+    $('documentLabel').textContent = fileName;
+    if (fileChooserLabel) fileChooserLabel.textContent = fileName;
+    fileChooserMenu?.syncValue();
     printFile?.classList.add('hidden');
     const isWordFile = Boolean(file && isDocx(file));
     $('documentFormatNotice')?.classList.toggle('hidden', !file || isWordFile);
     const useWordViewer = isWordFile && wordPreview && wordPages && wordControls;
     $('enterFullscreen').disabled = !file || Boolean(useWordViewer);
     setDrivePreview(useWordViewer ? null : file);
-    if (!file) {
-      $('documentLabel').textContent = 'Sin documento';
-      return;
-    }
-    $('documentLabel').textContent = file.name;
+    if (!file) return;
     $('editFile').href = editUrl(file);
     $('fullscreenFileName').textContent = file.name;
     if (useWordViewer) loadWordPreview(file, documentRequest.signal);
@@ -625,7 +634,8 @@
       $('folderLink').href = driveUrl(song.id);
       $('songPosition').textContent =
         songIndex < 0 ? 'Canción' : `Canción ${songIndex + 1} (de ${state.songs.length})`;
-      setChooser($('fileChooser'), state.docs, setDocument);
+      setChooser(fileChooser, state.docs, setDocument);
+      fileChooserMenu?.updateOptions();
       setDocument(state.docs[0]);
       setChooser($('videoChooser'), state.videos, setVideo);
       if (videoPanel !== videoWidget) videoWidget.classList.toggle('hidden', !state.videos.length);
@@ -932,10 +942,14 @@
   };
   horizontalSongList.addEventListener('change', placeFilterToolbar);
   placeFilterToolbar();
-  if (typeof HTMLElement.prototype.showPopover === 'function') {
-    const desktop = matchMedia('(min-width: 721px) and (hover: hover) and (pointer: fine)');
+  const desktop = matchMedia('(min-width: 721px) and (hover: hover) and (pointer: fine)');
+  const supportsPopover = typeof HTMLElement.prototype.showPopover === 'function';
+  const fileChooser = $('fileChooser');
+  const fileChooserLabel = $('fileChooserLabel');
+  const fileChooserMenu = supportsPopover && fileChooserLabel ? addDesktopSelect(fileChooser, desktop) : null;
+  if (supportsPopover) {
     for (const id of ['songLanguage', 'sortOrder']) {
-      desktopFilterUpdates.push(addDesktopFilter($(id), desktop));
+      desktopFilterUpdates.push(addDesktopSelect($(id), desktop).syncValue);
     }
   }
   letterFilter.insertAdjacentHTML(

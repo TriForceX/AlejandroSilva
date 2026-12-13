@@ -243,14 +243,12 @@
                   <span class="material-icon document-icon" aria-hidden="true">description</span>
                   <span id="documentLabel">Documento</span>
                 </div>
-                <span class="file-picker">
-                  <select
-                    id="fileChooser"
-                    class="file-chooser hidden"
-                    aria-label="Elegir documento"
-                  ></select>
-                  <span class="material-icon" aria-hidden="true">expand_more</span>
-                </span>
+                <label class="sort-wrap document-select">
+                  <span class="material-icon document-icon" aria-hidden="true">description</span>
+                  <span id="fileChooserLabel" aria-hidden="true"></span>
+                  <select id="fileChooser" class="hidden" aria-label="Elegir documento"></select>
+                  <span class="material-icon select-arrow" aria-hidden="true">expand_more</span>
+                </label>
               </div>
               <div id="documentActions" class="document-actions">
                 <div id="wordControls" class="word-controls hidden" role="group" aria-label="Controles del documento Word">
